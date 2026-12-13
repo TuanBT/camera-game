@@ -69,5 +69,5 @@ fieldset .row{flex:1;gap:7px}.cambtn{display:none}body.live:not([data-state=home
 body:not([data-state=home]) #stop,body.live:not([data-state=home]) #cam{display:block}
 @media(max-width:960px){#map{display:none!important}#count{font-size:80px;left:14px}#tools{right:10px;bottom:8px}[data-state=home] #full{display:none}}
 @media(max-height:700px){#home{padding-block:14px 12px}h1{font-size:34px}h1+p{margin:2px 0 9px}.go{min-height:56px;margin-top:11px}fieldset{margin-top:8px}#map canvas{width:84px;height:84px}}
-[data-game=jump] .only-dodge,[data-game=dodge] .only-jump,[data-game=dodge] .only-race,[data-game=dodge] #map{display:none!important}
-[data-game=dodge][data-state=play] #bubble{top:24px;bottom:auto}
+body:not([data-game=dodge]) .only-dodge,body:not([data-game=copy]) .only-copy,body:not([data-game=jump]) :is(.only-jump,.only-race,#map){display:none!important}
+body:not([data-game=jump])[data-state=play] #bubble{top:24px;bottom:auto}

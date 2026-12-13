@@ -21,6 +21,11 @@
 - Lean or step left and right to steer around birds, storm clouds and asteroids; jump to hop over one
 - 1 to 4 players, each in their own lane with the same obstacles. A bump slows you down, a star speeds you up
 
+**[Copy the Astronaut](https://tuanbt.github.io/camera-game/lam-theo/)** (Vietnamese and English)
+
+- A frog astronaut shows a move and everyone copies it: hands up, airplane arms, crouch, jump, clap, touch your nose, stand on one leg and more (13 moves, 3 levels)
+- Solo, or 2 to 4 players: the first to copy gets 2 points, the others get 1. Each player's astronaut mirrors their real movements
+
 **[Frog on the Lotus Pond](https://tuanbt.github.io/camera-game/ech-con/)** (Vietnamese)
 
 - One jump, one lily pad. Nobody loses, and the game counts along
@@ -31,7 +36,7 @@ Pose tracking runs in the browser with MediaPipe. Camera video is never sent or 
 
 ## Requirements
 
-Chrome on a computer with a camera. Other browsers are untested.
+Chrome on a computer with a camera. Other browsers are untested. Stand about 2 metres away, or 2.5 metres for a group: people who look too small in the picture are not detected.
 
 ## Build
 
@@ -43,7 +48,7 @@ node voice.mjs   # only after changing spoken lines in src-vutru/lang.js; needs 
 | Folder | Contents |
 |---|---|
 | `src/` | Frog on the Lotus Pond |
-| `src-vutru/` | Little Astronauts and Little Pilots: `lang.js` texts, `art.js` drawings, `worker.js` pose tracking, `game.js` shared engine and jumping rules, `dodge.js` steering rules |
+| `src-vutru/` | The other three games: `lang.js` texts, `art.js` drawings, `worker.js` pose tracking, `game.js` shared engine and jumping rules, `dodge.js` Little Pilots, `copy.js` Copy the Astronaut |
 | `web/` | Landing page |
 | `vendor/` | MediaPipe, pose model, font and voice clips |
 | `docs/` | Built website, served by GitHub Pages |

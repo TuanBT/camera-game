@@ -1,6 +1,6 @@
 // Nhận diện dáng người trên luồng riêng, để hình game không bị giật.
 let lm, chain = Promise.resolve();
-const KEEP = [0, 7, 8, 11, 12, 23, 24]; // mũi, hai tai, hai vai, hai hông
+const KEEP = [0, 7, 8, 11, 12, 23, 24, 13, 14, 15, 16, 19, 20, 25, 26, 27, 28]; // mũi, tai, vai, hông; khuỷu, cổ tay, ngón trỏ, gối, cổ chân
 async function handle(m) {
   if (m.type === 'init') {
     const files = {

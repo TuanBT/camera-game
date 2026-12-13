@@ -5,8 +5,11 @@ const clock = () => performance.now() / 1000;
 const pick = a => a[Math.floor(Math.random() * a.length)];
 
 /* ───── Lựa chọn và thành tích, lưu trên máy ───── */
-const DODGE = document.body.dataset.game === 'dodge', KEY = DODGE ? 'phi-cong-nhi' : 'phi-hanh-gia'; // hai game dùng chung file này
-const opts = {mode: 'solo', n: DODGE ? 1 : 3, course: 'sky', dest: 4, rule: 'straight', sens: 'vua', lang: 'vi', voice: 'vi', music: true, boost: true, cam: 'm', out: false};
+const GAME = document.body.dataset.game, DODGE = GAME === 'dodge', COPY = GAME === 'copy', KEY = {jump: 'phi-hanh-gia', dodge: 'phi-cong-nhi', copy: 'lam-theo'}[GAME]; // ba game dùng chung file này
+const MOD = DODGE ? {begin: dodgeBegin, intro: dodgeIntro, start: dodgeStart, jump: dodgeJump, play: dodgePlay, stars: dodgeStars, land: dodgeLand, again: dodgeAgain} // luật riêng, nằm ở dodge.js và copy.js
+  : COPY ? {begin: copyBegin, intro: copyIntro, start: copyStart, jump: copyJump, play: copyPlay, stars: copyStars, land: copyLand, again: copyAgain} : null;
+const SUF = {dodge: 'D', copy: 'K'}[GAME];
+const opts = {mode: 'solo', n: MOD ? 1 : 3, course: 'sky', set: 'easy', dest: 4, rule: 'straight', sens: 'vua', lang: 'vi', voice: 'vi', music: true, boost: true, cam: COPY ? 'l' : 'm', out: false};
 const saved = {stars: [0, 0, 0, 0, 0, 0, 0, 0], day: '', jumps: 0};
 try { const s = JSON.parse(localStorage.getItem(KEY) || '{}'); Object.assign(opts, s.opts); Object.assign(saved, s.saved); } catch {}
 const persist = () => { try { localStorage.setItem(KEY, JSON.stringify({opts, saved})); } catch {} };
@@ -16,9 +19,9 @@ let level = opened();
 
 /* ───── Hai ngôn ngữ: chữ theo opts.lang, giọng theo opts.voice ───── */
 const tr = (lang, key, a) => { const v = LANG[lang][key]; return typeof v === 'function' ? v(...a) : v; };
-const T = (key, ...a) => tr(opts.lang, DODGE && LANG[opts.lang][key + 'D'] !== undefined ? key + 'D' : key, a);
+const T = (key, ...a) => tr(opts.lang, SUF && LANG[opts.lang][key + SUF] !== undefined ? key + SUF : key, a);
 function paintTexts() {
-  if (DODGE) opts.mode = opts.n === 1 ? 'solo' : 'race';
+  if (MOD) opts.mode = opts.n === 1 ? 'solo' : 'race';
   document.documentElement.lang = opts.lang; document.title = T('title'); document.body.dataset.mode = opts.mode; document.body.dataset.cam = opts.cam;
   for (const e of document.querySelectorAll('[data-t]')) e.textContent = T(e.dataset.t);
   for (const o of document.querySelectorAll('[data-opt]')) for (const b of o.children) b.setAttribute('aria-pressed', String(opts[o.dataset.opt]) === b.dataset.v);
@@ -207,6 +210,7 @@ function track(p, q, t) {
   // cắt khuôn mặt đưa vào buồng lái
   const l = q.l, W = video.videoWidth, H = video.videoHeight, cx = (l[0][0] + (l[1][0] + l[2][0]) / 2) / 2 * W, cy = q.head * H, r = p.det.size * H * .62;
   p.fx.setTransform(-1, 0, 0, 1, 160, 0); p.fx.drawImage(video, cx - r, cy - r * 1.08, r * 2, r * 2, 0, 0, 160, 160); p.hasFace = true;
+  if (COPY && p.b) copyTrack(p, q, t);
   if (jumped) onJump(p);
 }
 function paintHats(t) { // mũ phi hành gia trong khung camera
@@ -271,7 +275,7 @@ const run = {k0: 0, k1: 1, goal: 10, seg: 0, segFrom: 0, good: 0, bad: 0, heat: 
 const beat = {on: false, P: 1.7, t0: 0, sched: 0}, light = {on: false, col: 'green', until: 0, from: 0, storm: -1}, rocks = [];
 let state = 'home', stateAt = 0, time = 0, scroll = 0, camAlt = 0, soloX = .5, side = 0, room = 1, wipe = null, flash = 0, lastJump = 0, nagAt = 0, shown = '', count = 0;
 const bits = [], words = [];
-const solo = () => opts.mode === 'solo', seg = () => LEVELS[level] && LEVELS[level][run.seg], kind = () => state !== 'play' || DODGE ? '' : solo() ? (seg() || [''])[0] : opts.rule === 'lights' ? 'light' : 'race';
+const solo = () => opts.mode === 'solo', seg = () => LEVELS[level] && LEVELS[level][run.seg], kind = () => state !== 'play' || MOD ? '' : solo() ? (seg() || [''])[0] : opts.rule === 'lights' ? 'light' : 'race';
 function setState(s) { state = s; stateAt = lastJump = nagAt = time; document.body.dataset.state = s; tell(''); if (s !== 'play') { beat.on = light.on = false; rocks.length = 0; } }
 function tell(a, b = '') { const k = a + '|' + b; if (k === shown) return; shown = k; const e = $('bubble'); e.children[0].textContent = a; e.children[1].textContent = b; e.classList.toggle('off', !a); }
 function shout(s) { const e = $('big'); e.textContent = s; e.classList.remove('pop'); void e.offsetWidth; if (s) e.classList.add('pop'); }
@@ -279,7 +283,7 @@ const word = (p, s, c = '#fff') => words.push({x: shipX(p), y: shipY(p) - 250 * 
 function begin(n) { // bày đường bay mới
   if (n) seat(n); else rewind();
   Object.assign(run, {seg: 0, segFrom: 0, good: 0, bad: 0, heat: 0, jumps: 0, rank: 0, firstAt: 0, stars: 0, leader: -1, leadSay: 0, near: false});
-  if (DODGE) dodgeBegin(); else if (solo()) Object.assign(run, {k0: level, k1: Math.min(8, level + 1), goal: level > 7 ? 1 : LEVELS[level].reduce((a, s) => a + s[1], 0)});
+  if (MOD) MOD.begin(); else if (solo()) Object.assign(run, {k0: level, k1: Math.min(8, level + 1), goal: level > 7 ? 1 : LEVELS[level].reduce((a, s) => a + s[1], 0)});
   else Object.assign(run, {k0: 0, k1: opts.dest, goal: RACE_GOAL[opts.dest]});
   camAlt = 0; bits.length = words.length = rocks.length = 0; $('count').textContent = '0'; shout('');
 }
@@ -296,15 +300,15 @@ function enterSeg() {
   if (k === 'dodge') { light.next = time + 1; if (run.seg) sayKey('watchRock', 3); }
 }
 function lights(col, sec) { Object.assign(light, {on: true, col, from: time, until: time + sec}); if (col === 'red') { sayKey('stopNow', 3); sfx.oops(); } else if (time - stateAt > 1 && col === 'green') { sayKey('goNow', 3); sfx.beep(1); } }
-function takeoff() { setState('play'); shout(T('go')); sfx.beep(1); sayKey('go', 3); setTimeout(() => shout(''), 700); if (DODGE) dodgeStart(); else if (solo()) enterSeg(); else if (opts.rule === 'lights') lights('green', 6); }
+function takeoff() { setState('play'); shout(T('go')); sfx.beep(1); sayKey('go', 3); setTimeout(() => shout(''), 700); if (MOD) MOD.start(); else if (solo()) enterSeg(); else if (opts.rule === 'lights') lights('green', 6); }
 
 function onJump(p) {
   if (state === 'ready') {
     p.push = .6; p.squash = 0; sfx.jump(p.i * 2);
-    if (solo()) return DODGE ? dodgeIntro() : intro();
-    p.ready = true; if (players.every(q => q.ready)) { if (DODGE) return dodgeIntro(); setState('count'); count = 4; }
-  } else if (state === 'play') { lastJump = nagAt = time; DODGE ? dodgeJump(p) : solo() ? soloJump(p) : raceJump(p); }
-  else if (state === 'end' && time - stateAt > (solo() ? 4 : 6)) { if (DODGE) return dodgeAgain(); begin(); if (solo()) intro(); else { setState('count'); count = 4; } }
+    if (solo()) return MOD ? MOD.intro() : intro();
+    p.ready = true; if (players.every(q => q.ready)) { if (MOD) return MOD.intro(); setState('count'); count = 4; }
+  } else if (state === 'play') { lastJump = nagAt = time; MOD ? MOD.jump(p) : solo() ? soloJump(p) : raceJump(p); }
+  else if (state === 'end' && time - stateAt > (solo() ? 4 : 6)) { if (MOD) return MOD.again(); begin(); if (solo()) intro(); else { setState('count'); count = 4; } }
 }
 function climb(p, n, power = 1) { p.alt = Math.min(run.goal, p.alt + n); p.push = power; p.squash = 0; const x = shipX(p), y = shipY(p); for (let i = 0; i < 5 * power; i++) bits.push({x: x + (Math.random() - .5) * 60, y, vx: (Math.random() - .5) * 150, vy: 90 + Math.random() * 160, r: 9 + Math.random() * 14, c: '#ffffffb0', t: 0, g: 0}); }
 function cheer(p, n = 14) { const x = shipX(p), y = shipY(p) - 130 * shipS(); for (let i = 0; i < n; i++) { const a = Math.random() * TAU, v = 120 + Math.random() * 260; bits.push({x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, r: 6 + Math.random() * 8, c: pick(['#ffc21f', '#fff', '#ff7db0', '#7fe0a0']), t: 0, g: 300, star: i % 2}); } }
@@ -331,10 +335,10 @@ function raceJump(p) {
 function shortest() { // người có đầu thấp nhất trong hình, nếu thấp hơn hẳn
   if (!stream) return null; const s = [...players].sort((a, b) => b.tall - a.tall); return s.length > 1 && s[0].tall - s[1].tall > .06 ? s[0] : null;
 }
-function arrive() { setState('arrive'); sfx.win(); if (solo()) { if (DODGE) { run.stars = dodgeStars(); return; } const r = run.good / Math.max(1, run.good + run.bad); run.stars = r >= .75 ? 3 : r >= .45 ? 2 : 1; } }
+function arrive() { setState('arrive'); sfx.win(); if (solo()) { if (MOD) { run.stars = MOD.stars(); return; } const r = run.good / Math.max(1, run.good + run.bad); run.stars = r >= .75 ? 3 : r >= .45 ? 2 : 1; } }
 function medals() { const order = [...players].sort((a, b) => (a.place || 9) - (b.place || 9) || b.alt - a.alt); order.forEach((p, i) => { p.place = i + 1; }); order[0].wins++; run.podium = order; return order; }
 function land() { // cắt sang cảnh đã hạ cánh
-  if (DODGE) dodgeLand();
+  if (MOD) MOD.land();
   else if (solo()) {
     const past = level, was = saved.stars[past]; saved.stars[past] = Math.max(was, run.stars); const n = run.stars; level = past + 1; begin(); run.stars = n; run.past = past; persist();
     setState('end'); say(l => past === 7 ? LANG[l].final : tr(l, 'arrivedSay', [placeIn(l, past + 1)]), 4);
@@ -349,6 +353,7 @@ function rewindKeepPlace() { const pl = players.map(p => p.place); rewind(); pla
 function paintEnd() {
   const waited = time - stateAt > (solo() ? 4 : 6);
   if (solo() && DODGE) { stars($('stars'), run.stars); $('endTitle').textContent = T('arrived', placeIn(opts.lang, run.k1)); $('endHint').textContent = waited ? T('next') : T('result', ...run.res); }
+  else if (solo() && COPY) { stars($('stars'), run.stars); $('endTitle').textContent = T('done'); $('endHint').textContent = waited ? T('next') : T('result', ...run.res); }
   else if (solo()) {
     stars($('stars'), run.stars); $('endTitle').textContent = run.past === 7 ? T('home') : T('arrived', placeIn(opts.lang, run.past + 1));
     $('endHint').textContent = waited ? T(run.past === 7 ? 'again' : 'next') : T('today', saved.jumps) + ' ' + T(run.past === 3 ? 'water' : 'rest');
@@ -360,7 +365,7 @@ function guide() {
   const now = performance.now();
   if (state === 'find') {
     const got = players.filter(p => here(p, 700)).length;
-    if (got < players.length) tell(solo() ? T('comeHere') : T('missing', players.length - got));
+    if (got < players.length) tell(solo() ? T('comeHere') : T('missing', players.length - got), time - stateAt > 5 ? T('closer') : ''); // đứng xa quá thì máy không nhận ra, nhất là bé
     else if (players.some(p => p.near)) tell(T('back'));
     else { tell(T('still')); if (players.every(p => p.since && now - p.since > 1300)) { setState('ready'); for (const p of players) p.ready = false; sayKey(solo() ? 'jumpStart' : 'allJump', 3); } }
   } else if (state === 'ready') {
@@ -369,16 +374,17 @@ function guide() {
     const gone = players.find(p => !here(p, 1800) && !p.place), wait = light.on && light.col === 'red';
     if (gone) { tell(solo() ? T('where') : T('whereRace', T('c' + gone.i))); if (time - nagAt > 6) { nagAt = time; solo() ? sayKey('where', 2) : say(l => tr(l, 'whereRace', [LANG[l]['c' + gone.i]]), 2); } }
     else if (DODGE) { const idle = players.find(p => !p.place && time - p.moved > 4 && p.hitAt > p.moved); tell(idle ? T(idle.near ? 'back' : 'lean') : ''); if (idle && time - nagAt > 8) { nagAt = time; sayKey('lean', 1); } }
+    else if (COPY) copyGuide();
     else if (time - lastJump > 5 && !wait && kind() !== 'dodge') { tell(T(players.some(p => p.near) ? 'back' : 'up')); if (time - nagAt > 5) { nagAt = time; sayKey('up', 2); } }
     else tell('');
-  } else if (state === 'end' && time - stateAt > (solo() ? 4 : 6) && !run.asked) { run.asked = true; if (!DODGE && solo() && level > 7) level = 0; paintEnd(); }
+  } else if (state === 'end' && time - stateAt > (solo() ? 4 : 6) && !run.asked) { run.asked = true; if (!MOD && solo() && level > 7) level = 0; paintEnd(); }
   if (state !== 'end') run.asked = false;
 }
 function update(dt) {
   time += dt; flash = Math.max(0, flash - dt * 3); run.heat = Math.max(0, run.heat - dt * .35);
   if (state === 'intro' && time - stateAt > 4.2 && (!talking() || time - stateAt > 10)) takeoff(); // đọc xong lời hướng dẫn mới bay
   if (state === 'count') { const c = 3 - Math.floor((time - stateAt) / .95); if (c !== count) { count = c; if (c > 0) { shout(String(c)); sfx.beep(0); say(() => String(c), 3); } else takeoff(); } }
-  if (state === 'play') DODGE ? dodgePlay(dt) : play();
+  if (state === 'play') MOD ? MOD.play(dt) : play();
   if (state === 'arrive' && time - stateAt > 1.5 && !wipe) wipe = {t: 0, cut: false};
   if (wipe) { wipe.t += dt / .9; if (wipe.t > .5 && !wipe.cut) { wipe.cut = true; land(); } if (wipe && wipe.t >= 1) wipe = null; }
   const ease = k => 1 - Math.exp(-dt * k);
@@ -393,7 +399,8 @@ function update(dt) {
   const big = stream && !outWin && opts.cam !== 's' && !['home', 'find', 'ready'].includes(state);
   room = lerp(room, big ? clamp(1 - ($('cam').offsetWidth + 34) / innerWidth, .45, 1) : 1, ease(6)); fitPanels();
   soloX = lerp(soloX, stream && !outWin && (state === 'find' || state === 'ready') ? .8 : .5, ease(5));
-  const top = solo() ? players[0].disp : Math.max(...players.map(p => p.disp)); camAlt = lerp(camAlt, top, ease(9));
+  if (COPY) copyUpdate(dt);
+  const top = COPY ? 0 : solo() ? players[0].disp : Math.max(...players.map(p => p.disp)); camAlt = lerp(camAlt, top, ease(9));
   for (const b of bits) { b.t += dt; b.vy += b.g * dt; b.x += b.vx * dt; b.y += b.vy * dt; }
   for (const w of words) { w.t += dt; w.y -= dt * 60; }
   for (const L of [bits, words]) for (let i = L.length; i--;) if (L[i].t > (L === bits ? 1.6 : 1.2)) L.splice(i, 1);
@@ -438,18 +445,20 @@ g = sc;
 function resize() { const d = Math.min(devicePixelRatio || 1, 2); cv.width = innerWidth * d; cv.height = innerHeight * d; view.s = cv.height / view.h; view.w = cv.width / view.s; }
 addEventListener('resize', resize); resize();
 //{{DODGE}}
+//{{COPY}}
 const STEP = () => DODGE ? 100 : solo() ? 150 : 92;
-const base = () => DODGE ? lerp(606, 545, clamp(camAlt / 2, 0, 1)) : solo() ? lerp(606, 530, clamp(camAlt / 2, 0, 1)) : lerp(606, 400, clamp(camAlt / 3, 0, 1));
+const base = () => COPY ? 606 : DODGE ? lerp(606, 545, clamp(camAlt / 2, 0, 1)) : solo() ? lerp(606, 530, clamp(camAlt / 2, 0, 1)) : lerp(606, 400, clamp(camAlt / 3, 0, 1));
 const free = () => view.w * room, mid = () => free() / 2 + 45 * (DODGE && !solo() && state !== 'home' ? 1 : Math.min(1, (1 - room) * 4)); // bề rộng còn trống và tâm của nó
-const laneW = () => DODGE ? Math.min((free() - 96) / players.length, solo() ? 700 : state === 'play' ? 420 : 300) : Math.min(view.w * (players.length > 3 ? .205 : .235), room > .995 ? 1e9 : (free() - 96) / players.length);
-const shipS = () => DODGE ? Math.min(solo() ? .68 : .6, laneW() * (solo() || state === 'home' ? .0023 : .0019)) : solo() ? .92 : Math.min([1, .95, .82, .68, .56][players.length] * clamp(view.w / 1150, .5, 1), room > .995 ? 9 : laneW() * .0032) * (1 - side * .2);
+const laneW = () => COPY ? Math.min((copyWide() - (state === 'home' ? 0 : 96)) / players.length, 250) : DODGE ? Math.min((free() - 96) / players.length, solo() ? 700 : state === 'play' ? 420 : 300) : Math.min(view.w * (players.length > 3 ? .205 : .235), room > .995 ? 1e9 : (free() - 96) / players.length);
+const shipS = () => COPY ? copyS() : DODGE ? Math.min(solo() ? .68 : .6, laneW() * (solo() || state === 'home' ? .0023 : .0019)) : solo() ? .92 : Math.min([1, .95, .82, .68, .56][players.length] * clamp(view.w / 1150, .5, 1), room > .995 ? 9 : laneW() * .0032) * (1 - side * .2);
 let panelKey = '';
 function fitPanels() { const x = (mid() / view.w * 100).toFixed(1), k = x + '|' + room.toFixed(2); if (k === panelKey) return; panelKey = k; const s = document.body.style; s.setProperty('--cx', x + '%'); s.setProperty('--aw', (room * 100 - 1.5).toFixed(1) + 'vw'); }
-const shipX = p => laneX(p) + (DODGE ? p.px * laneW() * SIDE : 0);
+const shipX = p => COPY ? copyX(p) : laneX(p) + (DODGE ? p.px * laneW() * SIDE : 0);
 const laneX = p => DODGE && state === 'home' ? mid() + (p.laneX - (players.length - 1) / 2) * Math.min(laneW(), 190) + view.w * side * .165 : solo() ? mid() + view.w * (soloX - .5) : mid() + (p.laneX - (players.length - 1) / 2) * laneW() * (1 - side * .27) + view.w * side * .165 + (players.length > 3 && !DODGE ? 14 * room : 0);
 const flightY = p => base() + clamp((Math.max(...players.map(q => q.alt)) - p.alt) * 12, 0, 80) - p.out;
 const podiumH = p => [0, 150, 96, 56, 26][p.place] || 0;
 function shipY(p) {
+  if (COPY) return copyY(p);
   if (state === 'end' && !solo()) return 606 - podiumH(p);
   if (DODGE) return flightY(p) - hopF(p) * 34;
   const b = base(); if (solo()) return b + (camAlt - p.disp) * STEP() - p.lift * 165;
@@ -477,30 +486,30 @@ function ship(p) {
 function rail() {
   const x = 54, y0 = 648, y1 = solo() ? 212 : 96, Y = a => lerp(y0, y1, clamp(a / run.goal, 0, 1));
   line('#141a45', 26, x, y0, x, y1); line('#ffffff40', 12, x, y0, x, y1);
-  if (solo()) { line('#ffc21f', 12, x, y0, x, Y(players[0].disp)); let a = 0; for (const s of DODGE ? [] : LEVELS[level] || []) { a += s[1]; if (a < run.goal) el(x, Y(a), 7, 7, '#fff'); } }
+  if (solo()) { line('#ffc21f', 12, x, y0, x, Y(players[0].disp)); let a = 0; for (const s of MOD ? [] : LEVELS[level] || []) { a += s[1]; if (a < run.goal) el(x, Y(a), 7, 7, '#fff'); } }
   at(x, y0 + 6, .42, () => body(run.k0)); at(x, y1 - 16, .56, () => body(run.k1, time));
   for (const p of [...players].sort((a, b) => a.alt - b.alt)) { const y = Y(p.disp), q = x + (solo() ? 0 : 4); el(q, y, 18, 18, '#fff'); el(q, y, 14, 14, p.c); }
 }
 function draw() {
   const W = view.w, H = view.h, u = uAt(camAlt), b = base(), st = STEP();
   g.setTransform(view.s, 0, 0, view.s, 0, 0);
-  if (state === 'home' && solo() && !DODGE) return homeSky(W, H);
+  if (state === 'home' && solo() && !MOD) return homeSky(W, H);
   scroll = camAlt * st + (b - 606) + run.k0 * 2600;
   const rush = clamp(run.heat + (solo() ? 0 : .12 * (state === 'play')), 0, 1), rows = sky(u, scroll, W, H, time, rush);
   const local = scroll - run.k0 * 2600;
-  if (!DODGE) rows(.55, 330, (j, y) => { const k = clamp(Math.floor(uAt(camAlt + (500 - y) / st / .55)), 0, run.k0 > 7 ? 8 : 7), L = DECOR_AT[k], left = j & 1; if (y > 480 - local * .55 && local < 700) return; at(W * (left ? .12 + rnd(j) * .17 : .72 + rnd(j) * .17) + (left ? 60 : 0) + Math.sin(time * .5 + j) * 24, y, .95, () => DECOR[L[Math.floor(rnd(j + 4) * 3)]](time + j)); });
+  if (!MOD) rows(.55, 330, (j, y) => { const k = clamp(Math.floor(uAt(camAlt + (500 - y) / st / .55)), 0, run.k0 > 7 ? 8 : 7), L = DECOR_AT[k], left = j & 1; if (y > 480 - local * .55 && local < 700) return; at(W * (left ? .12 + rnd(j) * .17 : .72 + rnd(j) * .17) + (left ? 60 : 0) + Math.sin(time * .5 + j) * 24, y, .95, () => DECOR[L[Math.floor(rnd(j + 4) * 3)]](time + j)); });
   if (rush > .3) { g.globalAlpha = (rush - .3) * .8; for (let i = 0; i < 22; i++) { const y = (rnd(i) * 1500 + time * (1300 + rnd(i + 4) * 900)) % 1000 - 140; line('#fff', 4, W * rnd(i * 7), y, W * rnd(i * 7), y + 120); } g.globalAlpha = 1; }
   // nơi đến
   if (state !== 'end' && run.k1 > run.k0) { const y = b - (run.goal - camAlt) * st - (solo() ? 350 : 330); if (y > -260) at(mid(), y, 2.3 + Math.sin(time * 2) * .04, () => body(run.k1, time)); }
   ground(run.k0, b + camAlt * st, W, time, mid());
-  if (DODGE) { if (state === 'play') dodgeDraw(H); } else if (solo() && state !== 'end' && state !== 'arrive') track1(W, b, st);
+  if (DODGE) { if (state === 'play') dodgeDraw(H); } else if (!COPY && solo() && state !== 'end' && state !== 'arrive') track1(W, b, st);
   if (state === 'end') {
-    if (solo()) flag(mid() + 130, 606, players[0].c, time);
+    if (solo()) COPY || flag(mid() + 130, 606, players[0].c, time);
     else for (const p of players) { const h = podiumH(p), x = shipX(p), w = Math.min(230, laneW() * .82); box(x - w / 2, 606 - h, w, h + 40, 14, p.c); box(x - w / 2, 606 - h, w, 14, 7, '#ffffff66'); if (h > 40) text(String(p.place), x, 606 - h / 2 + 24, Math.min(60, w * .4), '#fff', p.d); for (let i = 0; i < Math.min(6, p.wins); i++) cup(x + (i - (Math.min(6, p.wins) - 1) / 2) * 34, 682, 1); }
   }
   for (const r of rocks) drawRock(r, W);
   if (beat.on && state === 'play') beatRing();
-  for (const p of [...players].sort((a, b) => a.disp - b.disp)) ship(p);
+  if (COPY) copyDraw(); else for (const p of [...players].sort((a, b) => a.disp - b.disp)) ship(p);
   for (const q of bits) { g.globalAlpha = clamp(1.6 - Math.max(0, q.t), 0, 1); if (q.star) star(q.x, q.y, q.r, q.c, q.t * 3); else el(q.x, q.y, q.r * (q.g ? 1 : 1 + q.t), q.r * (q.g ? 1 : 1 + q.t), q.c); } g.globalAlpha = 1;
   if (light.on) storm(W, H, u);
   for (const w of words) { g.globalAlpha = clamp((1.2 - w.t) * 3, 0, 1); text(w.s, clamp(w.x, 170, free() - 170), w.y, 50 * Math.min(1, .5 + w.t * 5), w.c); } g.globalAlpha = 1;
@@ -574,9 +583,9 @@ document.addEventListener('click', e => {
   const o = b.closest('[data-opt]');
   if (o) {
     const k = o.dataset.opt, v = NUMERIC[k] ? +b.dataset.v : b.dataset.v; opts[k] = v;
-    if (k === 'lang') { if (opts.voice !== 'off') opts.voice = v; if (state !== 'end') shown = ''; if (state === 'intro') { const [x, y] = T(DODGE ? 'd_' + opts.course : 'l' + level); tell(DODGE ? x : T('stage', level + 1) + ': ' + x, y); } } // đổi chữ thì đổi giọng theo; giọng vẫn chỉnh riêng được
-    if (DODGE) opts.mode = opts.n === 1 ? 'solo' : 'race';
-    if (state === 'home' && (k === 'mode' || k === 'n' || k === 'dest' || k === 'course')) begin(solo() ? 1 : opts.n);
+    if (k === 'lang') { if (opts.voice !== 'off') opts.voice = v; if (state !== 'end') shown = ''; if (state === 'intro') { const [x, y] = T(DODGE ? 'd_' + opts.course : COPY ? 'k_intro' : 'l' + level); tell(MOD ? x : T('stage', level + 1) + ': ' + x, y); } } // đổi chữ thì đổi giọng theo; giọng vẫn chỉnh riêng được
+    if (MOD) opts.mode = opts.n === 1 ? 'solo' : 'race';
+    if (state === 'home' && (k === 'mode' || k === 'n' || k === 'dest' || k === 'course' || k === 'set')) begin(solo() ? 1 : opts.n);
   }
   if (b.dataset.toggle) opts[b.dataset.toggle] = !opts[b.dataset.toggle];
   if (o || b.dataset.toggle) { persist(); paintTexts(); }
@@ -587,10 +596,10 @@ function onKey(e) {
   if (DODGE && state !== 'home') { held.add(e.code); const j = KEYS.findIndex(k => k[2] === e.code); if (/^Arrow/.test(e.code)) e.preventDefault(); if (j > 0 && !e.repeat && players[j]) return onJump(players[j]); }
   if (state === 'home' || e.repeat) return;
   const i = e.code === 'Space' || e.code === 'ArrowUp' ? 0 : /^Digit[1-4]$/.test(e.code) ? +e.code[5] - 1 : -1;
-  if (players[i]) { e.preventDefault(); onJump(players[i]); }
+  if (players[i]) { e.preventDefault(); if (COPY && state === 'play') players[i].b.key = true; else onJump(players[i]); }
 }
 { const d = new Date().toDateString(); if (saved.day !== d) { saved.day = d; saved.jumps = 0; } }
 if (document.fonts) document.fonts.load("800 40px 'Baloo 2'", 'Đúng nhịp');
-if (DODGE) opts.mode = opts.n === 1 ? 'solo' : 'race';
+if (MOD) opts.mode = opts.n === 1 ? 'solo' : 'race';
 begin(solo() ? 1 : opts.n); paintTexts(); requestAnimationFrame(frame);
 }

@@ -33,10 +33,11 @@ for (const [k, name, ext] of [['MODEL', 'pose-model', 'bin'], ['WASM', 'vision-w
 }
 
 const fillIn = (html, part) => html.replace(/\{\{([A-Z]+)\}\}/g, (_, k) => { if (!(k in part)) throw new Error('Thiếu phần ' + k); return part[k]; });
-const DODGE = {'data-game="jump"': 'data-game="dodge"', '<title>Phi hành gia nhí</title>': '<title>Phi công nhí</title>',
-  'Nhảy trước camera để lái máy bay và tên lửa từ sân bay ra vũ trụ. Chơi một mình hoặc đua 2 đến 4 người, tiếng Việt và tiếng Anh.': 'Nghiêng người trước camera để lái máy bay né chướng ngại vật. Chơi một mình hoặc đua 2 đến 4 người, tiếng Việt và tiếng Anh.'};
-for (const [dir, file, slug, swap] of [['src', 'Ech con nhay.html', 'ech-con'], ['src-vutru', 'Phi hanh gia nhi.html', 'phi-hanh-gia'], ['src-vutru', 'Phi cong nhi.html', 'phi-cong-nhi', DODGE]]) {
-  const part = {BUNDLE, ICON: icon, LOADER: gz(rd(at('vendor/vision_wasm_internal.js'))).toString('base64'), GAME: js(txt(dir + '/game.js').replace('//{{DODGE}}', () => txt('src-vutru/dodge.js')))};
+const other = (game, title, about) => ({'data-game="jump"': `data-game="${game}"`, '<title>Phi hành gia nhí</title>': `<title>${title}</title>`, 'Nhảy trước camera để lái máy bay và tên lửa từ sân bay ra vũ trụ. Chơi một mình hoặc đua 2 đến 4 người, tiếng Việt và tiếng Anh.': about});
+const DODGE = other('dodge', 'Phi công nhí', 'Nghiêng người trước camera để lái máy bay né chướng ngại vật. Chơi một mình hoặc đua 2 đến 4 người, tiếng Việt và tiếng Anh.');
+const COPY = other('copy', 'Làm theo phi hành gia', 'Nhìn phi hành gia rồi bắt chước động tác trước camera. Chơi một mình hoặc 2 đến 4 người, tiếng Việt và tiếng Anh.');
+for (const [dir, file, slug, swap] of [['src', 'Ech con nhay.html', 'ech-con'], ['src-vutru', 'Phi hanh gia nhi.html', 'phi-hanh-gia'], ['src-vutru', 'Phi cong nhi.html', 'phi-cong-nhi', DODGE], ['src-vutru', 'Lam theo phi hanh gia.html', 'lam-theo', COPY]]) {
+  const part = {BUNDLE, ICON: icon, LOADER: gz(rd(at('vendor/vision_wasm_internal.js'))).toString('base64'), GAME: js(txt(dir + '/game.js').replace('//{{DODGE}}', () => txt('src-vutru/dodge.js')).replace('//{{COPY}}', () => txt('src-vutru/copy.js')))};
   for (const k of ['lang', 'art']) if (existsSync(at(`${dir}/${k}.js`))) part[k.toUpperCase()] = js(txt(`${dir}/${k}.js`));
   if (existsSync(at(dir + '/worker.js'))) part.WORKER = gz(BUNDLE + '\n' + txt(dir + '/worker.js')).toString('base64');
   let shell = txt(dir + '/index.html');
