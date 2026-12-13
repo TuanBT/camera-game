@@ -112,7 +112,7 @@ function copyPlay(dt) {
   }
   if (!move.again && !move.first && time - move.at > SETS[opts.set].sec * .5) { move.again = true; sayKey('k_' + move.id, 2); }
   if (players.every(p => p.b.good) || time > move.until) {
-    move.done = time + (move.first ? 1.1 : .6); if (move.first) { move.won++; sfx.great(); if (solo() || Math.random() < .5) say(l => pick(LANG[l].onBeat.slice(1)), 2); else callLeader(); } else sayKey('k_skip', 2);
+    move.done = time + (move.first ? 1.1 : .6); if (move.first) { move.won++; sfx.great(); if (solo() || Math.random() < .5) solo() && players[0].pts % 10 === 0 ? sayNumber(players[0].pts) : say(l => pick(LANG[l].onBeat.slice(1)), 2); else callLeader(); } else sayKey('k_skip', 2);
   }
 }
 function copyStars() { const r = move.won / run.goal; return r >= .8 ? 3 : r >= .5 ? 2 : 1; }

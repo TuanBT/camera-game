@@ -56,7 +56,7 @@ function runPlay(dt) {
         p.trip = null; p.next++; p.stuck = 0; p.landAt = time; p.v = speed(p) * (q.k === 'leap' ? 1 : .6); ripple(p, p.dist, 1.3); splash(p, 7);
         if (q.k === 'leap') {
           p.good++; p.streak++; sfx.star(p.good); sfx.great(); cheer(p, 12); word(p, p.good % 10 === 0 ? praise(p.good) : p.streak > 1 ? T('onBeat')[p.streak % 2 + 1] : T('r_over'), '#ffe27a'); if (p.good % 2 === 0 && p.ducks.length < 8) p.ducks.push({d: p.dist - 480});
-          if (solo()) { const n = $('count'); n.textContent = p.good; n.classList.remove('pop'); void n.offsetWidth; n.classList.add('pop'); if (p.streak % 3 === 0) say(l => pick(LANG[l].onBeat.slice(1)), 1); }
+          if (solo()) { const n = $('count'); n.textContent = p.good; n.classList.remove('pop'); void n.offsetWidth; n.classList.add('pop'); if (p.good % 10 === 0) sayNumber(p.good); else if (p.streak % 3 === 0) say(l => pick(LANG[l].onBeat.slice(1)), 1); }
         }
       }
     } else {

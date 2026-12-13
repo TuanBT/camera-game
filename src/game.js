@@ -125,6 +125,9 @@ function say(fn, rank = 1, spare = '') {
   const src = ac.createBufferSource(), v = ac.createGain(); src.buffer = c.buf; v.gain.value = c.vol; src.connect(v).connect(master); src.start(0, c.from, c.dur);
   talk = {src, v, rank, end: ac.currentTime + c.dur}; return true;
 }
+let owed = 0; // đếm số: bé nhảy nhanh hơn giọng đọc thì nói trọn số đang nói rồi nhảy tới số mới nhất, không cắt ngang
+function countOut() { if (owed && !talking()) { const n = owed; owed = 0; say(() => String(n), 1); } }
+function sayNumber(n) { owed = 0; say(() => String(n), 3); } // mốc chục thì luôn được đọc
 const sayKey = (key, rank, ...a) => say(l => tr(l, key, a), rank);
 
 /* ───── Nhận ra cú nhảy ───── */
@@ -162,7 +165,7 @@ function seat(n) {
   for (const p of players) { Object.assign(p, {seen: -1e9, since: 0, sx: .5, homeX: .5, unit: 5, x: .5, y: .5, hasFace: false, ready: false, near: false, tall: 0}); p.det.reset(); }
   rewind();
 }
-function rewind() { for (const p of players) Object.assign(p, {alt: 0, disp: 0, push: 0, wob: 0, lift: 0, place: 0, doneAt: 0, jumpT: -9, squash: 9, out: 0}); }
+function rewind() { for (const p of players) Object.assign(p, {alt: 0, disp: 0, push: 0, wob: 0, lift: 0, place: 0, doneAt: 0, jumpT: -9, dodgeAt: -9, squash: 9, out: 0}); }
 const here = (p, ms = 1500) => !stream || performance.now() - p.seen < ms;
 
 /* ───── Camera ───── */
@@ -275,7 +278,7 @@ async function startCam() {
 
 /* ───── Luật chơi ───── */
 const LEVELS = [ // mỗi đoạn: [kiểu chơi, số bước, nhịp tính bằng giây]
-  [['free', 10]], [['beat', 12, 1.7]], [['light', 14]], [['turbo', 20]], [['dodge', 8]],
+  [['free', 10]], [['beat', 12, 1.7]], [['light', 14]], [['turbo', 20]], [['dodge', 12]],
   [['beat', 5, 1.8], ['beat', 8, 1], ['beat', 5, 1.8], ['beat', 10, .85]], [['light', 8], ['dodge', 5], ['light', 8]],
   [['beat', 6, 1.5], ['dodge', 5], ['light', 8], ['turbo', 14]],
 ];
@@ -288,7 +291,7 @@ const beat = {on: false, P: 1.7, t0: 0, sched: 0}, light = {on: false, col: 'gre
 let state = 'home', stateAt = 0, time = 0, scroll = 0, camAlt = 0, soloX = .5, side = 0, room = 1, wipe = null, flash = 0, lastJump = 0, nagAt = 0, shown = '', count = 0;
 const bits = [], words = [];
 const solo = () => opts.mode === 'solo', seg = () => run.plan[run.seg], kind = () => state !== 'play' || MOD ? '' : solo() ? (seg() || [''])[0] : opts.rule === 'lights' ? 'light' : 'race';
-function setState(s) { state = s; stateAt = lastJump = nagAt = time; document.body.dataset.state = s; tell(''); if (s !== 'play') { beat.on = light.on = false; rocks.length = 0; } }
+function setState(s) { state = s; stateAt = lastJump = nagAt = time; document.body.dataset.state = s; tell(''); if (s !== 'play') { beat.on = light.on = false; rocks.length = owed = 0; } }
 function tell(a, b = '') { const k = a + '|' + b; if (k === shown) return; shown = k; const e = $('bubble'); e.children[0].textContent = a; e.children[1].textContent = b; e.classList.toggle('off', !a); }
 function shout(s) { const e = $('big'); e.textContent = s; e.classList.remove('pop'); void e.offsetWidth; if (s) e.classList.add('pop'); }
 const word = (p, s, c = '#fff') => words.push({x: shipX(p), y: shipY(p) - 250 * shipS(), s, c, t: 0});
@@ -305,11 +308,11 @@ function goHome() {
 }
 function intro() { setState('intro'); const [a, b] = T('l' + level); tell(T('stage', level + 1) + ': ' + a, b); say(l => tr(l, 'stage', [level + 1]) + '. ' + LANG[l]['l' + level].join('. '), 4); }
 function enterSeg() {
-  const [k, , P] = seg(); beat.on = light.on = false; rocks.length = 0;
+  const [k, , P] = seg(); beat.on = light.on = false;
   if (k === 'beat') { if (run.seg) sayKey(P < 1.2 ? 'fast' : 'slow', 3); Object.assign(beat, {on: true, P, t0: clock() + .9, sched: 0}); }
   if (k === 'light') lights('green', 5);
   if (k === 'turbo' && run.seg) { sayKey('turbo', 3); word(players[0], T('turbo'), '#ffc21f'); }
-  if (k === 'dodge') { light.next = time + 1; if (run.seg) sayKey('watchRock', 3); }
+  if (k === 'dodge') { light.next = time + .4; if (run.seg) sayKey('watchRock', 3); }
 }
 function lights(col, sec) { Object.assign(light, {on: true, col, from: time, until: time + sec}); if (col === 'red') { sayKey('stopNow', 3); sfx.oops(); } else if (time - stateAt > 1 && col === 'green') { sayKey('goNow', 3); sfx.beep(1); } }
 function takeoff() { setState('play'); shout(T('go')); sfx.beep(1); sayKey('go', 3); setTimeout(() => shout(''), 700); if (MOD) MOD.start(); else if (solo()) enterSeg(); else if (opts.rule === 'lights') lights('green', 6); }
@@ -329,13 +332,13 @@ function soloJump(p) {
   const k = kind(); if (p.alt >= run.goal) return;
   const c = $('count'); c.textContent = run.jumps; c.classList.remove('pop'); void c.offsetWidth; c.classList.add('pop');
   if (k === 'light' && light.col === 'red' && time - light.from > .7) { run.bad++; p.wob = 1; sfx.oops(); word(p, T('oops'), '#ff8f86'); return; }
-  if (k === 'dodge') { sfx.jump(2); p.push = .8; return; } // nhảy để né, qua được thiên thạch mới tiến
+  if (k === 'dodge') { sfx.jump(2); p.push = .8; p.dodgeAt = time; return; } // rocksPlay lo phần né: có đá là qua luôn
   if (k === 'beat') {
     const now = clock() - beat.t0, off = now - Math.round(now / beat.P) * beat.P - (stream ? .12 : 0), on = Math.abs(off) < Math.max(.2, beat.P * .21);
     if (on) { run.good++; sfx.great(); word(p, pick(T('onBeat')), '#ffe27a'); cheer(p, 8); if (run.good % 4 === 0) say(l => pick(LANG[l].onBeat), 1); } else run.bad++;
     climb(p, 1, on ? 1.4 : .8); sfx.jump(on ? 3 : 0);
   } else if (k === 'turbo') { const fast = gap < .95; fast ? run.good++ : run.bad++; run.heat = Math.min(1, run.heat + (fast ? .3 : .1)); climb(p, 1, 1 + run.heat); sfx.jump(Math.round(run.heat * 8)); }
-  else { gap < 1.6 || k === 'light' || run.jumps === 1 ? run.good++ : run.bad++; climb(p, 1); sfx.jump(run.jumps % 6); if (k === 'free') say(() => String(run.jumps), 1); }
+  else { gap < 1.6 || k === 'light' || run.jumps === 1 ? run.good++ : run.bad++; climb(p, 1); sfx.jump(run.jumps % 6); if (k === 'free') { owed = run.jumps; if (owed % 10 === 0) sayNumber(owed); else countOut(); } }
 }
 function raceJump(p) {
   if (p.alt >= run.goal) return;
@@ -397,7 +400,7 @@ function update(dt) {
   time += dt; flash = Math.max(0, flash - dt * 3); run.heat = Math.max(0, run.heat - dt * .35);
   if (state === 'intro' && time - stateAt > 4.2 && (!talking() || time - stateAt > 10)) takeoff(); // đọc xong lời hướng dẫn mới bay
   if (state === 'count') { const c = 3 - Math.floor((time - stateAt) / .95); if (c !== count) { count = c; if (c > 0) { shout(String(c)); sfx.beep(0); say(() => String(c), 3); } else takeoff(); } }
-  if (state === 'play') MOD ? MOD.play(dt) : play();
+  if (state === 'play') { MOD ? MOD.play(dt) : play(); countOut(); }
   if (state === 'arrive' && time - stateAt > 1.5 && !wipe) wipe = {t: 0, cut: false};
   if (wipe) { wipe.t += dt / .9; if (wipe.t > .5 && !wipe.cut) { wipe.cut = true; land(); } if (wipe && wipe.t >= 1) wipe = null; }
   const ease = k => 1 - Math.exp(-dt * k);
@@ -420,6 +423,7 @@ function update(dt) {
   if (state === 'end' && Math.random() < .25) bits.push({x: Math.random() * view.w, y: -20, vx: (Math.random() - .5) * 120, vy: 60, r: 8 + Math.random() * 7, c: pick(TEAM).c, t: -2.4, g: 70, star: Math.random() < .5});
 }
 function play() {
+  for (let i = rocks.length; i--;) if (rocks[i].res && time - rocks[i].at > .9) rocks.splice(i, 1);
   if (light.on && time > light.until) light.col === 'green' ? lights('yellow', .8) : light.col === 'yellow' ? lights('red', 2.6) : lights('green', 4 + Math.random() * 2);
   if (light.on && light.col === 'red' && Math.random() < .02) { flash = 1; sfx.thunder(); }
   if (solo()) {
@@ -440,17 +444,14 @@ function callLeader() {
     if (!run.firstAt && lead[0].alt - lead[1].alt > .9 && lead[0].i !== run.leader && time - run.leadSay > 4 && time - stateAt > 2) { run.leadSay = time - 3; if (say(l => LANG[l].lead(LANG[l]['c' + lead[0].i]), 1)) { run.leader = lead[0].i; run.leadSay = time; } }
   }
 }
-function rocksPlay(p) {
-  if (!rocks.length && time > light.next) { const n = run.good + run.bad, fly = Math.max(1.7, 2.6 - n * .05); rocks.push({side: Math.random() < .5 ? -1 : 1, from: time, hit: time + fly, fly, cue: false, res: ''}); }
-  for (const r of rocks) {
-    if (!r.cue && r.hit - time < .8) { r.cue = true; sfx.warn(); }
-    if (!r.res && time > r.hit + (p.jumpT > r.hit - 1 ? 0 : .18)) { // nhảy sớm hoặc muộn một chút vẫn tính
-      if (p.jumpT > r.hit - 1) { r.res = 'ok'; run.good++; climb(p, 1, 1.2); p.jumpT = time - .3; sfx.star(run.good); cheer(p, 8); word(p, T('dodged'), '#9dffb9'); }
-      else { r.res = 'hit'; run.bad++; p.wob = 1.3; sfx.bump(); word(p, T('bump'), '#ff8f86'); r.bounce = time; }
-    }
-    if (time > r.hit + 1.1) { rocks.length = 0; light.next = time + .35; break; }
-  }
+function rocksPlay(p) { // đá vừa ló ra là nhảy né được ngay, không phải đợi nó bay tới nơi; đứng yên mãi thì mới bị cộp
+  let r = rocks.find(r => !r.res);
+  if (!r) { if (time < light.next) return; const fly = Math.max(1.9, 2.6 - run.good * .04), old = rocks.at(-1); r = {side: old ? old.side : Math.random() < .5 ? -1 : 1, from: time, hit: time + fly, fly, cue: false, res: '', at: 0}; rocks.push(r); }
+  if (!r.cue && time - r.from > .5) { r.cue = true; sfx.warn(); } // bé chưa nhảy thì mới nhắc
+  if (time - p.dodgeAt < .5 && time - r.from > .16) { Object.assign(r, {d: rockAt(r), res: 'ok', at: time}); p.dodgeAt = -9; light.next = time + .12; run.good++; climb(p, 1, 1.2); sfx.star(run.good); cheer(p, 8); word(p, T('dodged'), '#9dffb9'); }
+  else if (time > r.hit + .18) { Object.assign(r, {res: 'hit', at: time}); light.next = time + .8; run.bad++; p.wob = 1.3; sfx.bump(); word(p, T('bump'), '#ff8f86'); } // nhảy muộn một chút vẫn tính
 }
+const rockAt = r => Math.max(0, 1 - (time - r.from) / r.fly); // còn cách tàu bao xa: 1 là ngoài mép màn hình, 0 là tới nơi
 
 /* ───── Vẽ ───── */
 const cv = $('scene'), sc = cv.getContext('2d'), view = {w: 1280, h: 720, s: 1};
@@ -560,13 +561,12 @@ function beatRing() {
   g.globalAlpha = .25 + f * .7; g.lineWidth = 13; g.strokeStyle = '#ffd23f'; g.beginPath(); g.arc(x, y, 152 + (1 - f) * 190, 0, TAU); g.stroke(); g.globalAlpha = 1;
   const up = hot ? -26 : 0; for (const s of [-1, 1]) at(x + s * Math.min(270, mid() - 125), y + up, 1.1, () => { el(0, 24, 46, 15, '#8c2a20'); g.fillStyle = '#d9402f'; g.fillRect(-46, -18, 92, 42); el(0, -18, 46, 15, '#fff0cf'); line('#ffc21f', 5, -46, 22, -20, -6); line('#ffc21f', 5, -20, -6, 4, 35); line('#ffc21f', 5, 4, 35, 26, -5); line('#ffc21f', 5, 26, -5, 46, 22); });
 }
-function drawRock(r, W) {
-  const p = players[0], x0 = shipX(p), y0 = base() + (camAlt - p.disp) * STEP() - 70, f = (time - r.from) / r.fly;
-  let x = x0 + r.side * (1 - f) * W * .62, y = y0 - Math.sin(clamp(f, 0, 1) * Math.PI) * 24;
-  if (r.res === 'hit') { const q = time - r.bounce; x = x0 + r.side * (60 + q * 620); y = y0 - q * 260 + q * q * 900; }
-  else if (r.res === 'ok') y = y0 + (time - r.hit) * 150;
-  const soon = !r.res && r.hit - time < .8;
-  if (soon) { g.globalAlpha = .4; el(x, y, 74, 74, '#34d058'); g.globalAlpha = 1; const q = Math.sin(time * 18) * 8; poly('#34d058', x0 - 46, y0 - 250 + q, x0, y0 - 306 + q, x0 + 46, y0 - 250 + q); }
+function drawRock(r, W) { // far: đá ló ra ngay ở mép màn hình, dù tàu đang đứng lệch sang một bên
+  const p = players[0], x0 = shipX(p), y0 = base() + (camAlt - p.disp) * STEP() - 70, far = (r.side > 0 ? W - x0 : x0) + 50, q = time - r.at, f = rockAt(r);
+  let x = x0 + r.side * f * far, y = y0 - Math.sin((1 - f) * Math.PI) * 24;
+  if (r.res === 'hit') { x = x0 + r.side * (60 + q * 620); y = y0 - q * 260 + q * q * 900; }
+  else if (r.res === 'ok') { x = x0 + r.side * (r.d * far - q * W * 1.9); y = y0 + 40 + Math.min(q, .3) * 260; } // vụt qua bên dưới lúc tàu nhảy lên
+  if (!r.res && time - r.from > .16) { g.globalAlpha = .4; el(x, y, 74, 74, '#34d058'); g.globalAlpha = 1; const u = Math.sin(time * 18) * 8; poly('#34d058', x0 - 46, y0 - 250 + u, x0, y0 - 306 + u, x0 + 46, y0 - 250 + u); }
   for (let i = 1; i < 4; i++) { g.globalAlpha = .22 / i; el(x + r.side * i * 44, y, 42 - i * 7, 34 - i * 6, '#ffb27a'); } g.globalAlpha = 1;
   at(x, y, 1, () => rock(52, time * -r.side));
 }

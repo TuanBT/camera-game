@@ -45,7 +45,7 @@ const right = s => opts.pick === 'all' || s.id === goal.what;
 function grab(p, s) {
   if (s.got || time - s.born < .35) return;
   if (!right(s)) { if (time - s.shake > 1.1) { s.shake = time; sfx.oops(); if (time - p.hd.oops > 2.5) { p.hd.oops = time; if (solo()) sayKey('s_wrong', 2); } } return; }
-  s.got = time; if (solo()) { p.pts++; p.alt++; const c = $('count'); c.textContent = p.pts; c.classList.remove('pop'); void c.offsetWidth; c.classList.add('pop'); if (p.pts % 10 === 0) { word(p, praise(p.pts), '#ffe27a'); cheer(p, 24); } }
+  s.got = time; if (solo()) { p.pts++; p.alt++; const c = $('count'); c.textContent = p.pts; c.classList.remove('pop'); void c.offsetWidth; c.classList.add('pop'); if (p.pts % 10 === 0) { word(p, praise(p.pts), '#ffe27a'); cheer(p, 24); if (opts.pick !== 'num') sayNumber(p.pts); } }
   sfx.star(p.hd.stars.filter(x => x.got).length + p.pts); for (let i = 0; i < 16; i++) { const a = i / 16 * TAU, v = 130 + Math.random() * 170; bits.push({x: toX(s.x), y: toY(s.y), vx: Math.cos(a) * v, vy: Math.sin(a) * v, r: 6 + Math.random() * 6, c: pick(['#ffc21f', '#fff', '#7fe0a0', '#ff7db0']), t: .5, g: 160, star: i % 2}); }
 }
 function catchPlay(dt) {
@@ -61,7 +61,7 @@ function catchPlay(dt) {
     sfx.great(); if (!solo()) { p.pts += n; p.alt += n / 2 * goal.size; word(p, '+' + n, n > 1 ? '#ffe27a' : '#9dffb9'); } else if (p.pts % 10 >= goal.size) word(p, pick(T('onBeat').slice(1)), '#ffe27a');
   }
   if (!goal.again && !goal.first && time - goal.at > 8) { goal.again = true; say(wish, 2); }
-  if (players.every(p => p.hd.good) || time > goal.until) { goal.done = time + (goal.first ? .9 : .4); if (goal.first) { if (solo() ? goal.round % 2 === 0 : Math.random() < .4) say(l => pick(LANG[l].onBeat.slice(1)), 2); else if (!solo()) callLeader(); } }
+  if (players.every(p => p.hd.good) || time > goal.until) { goal.done = time + (goal.first ? .9 : .4); if (goal.first) { if (solo() ? goal.round % 2 === 0 && !talking() : Math.random() < .4) say(l => pick(LANG[l].onBeat.slice(1)), 2); else if (!solo()) callLeader(); } }
 }
 function catchStars() { const r = players[0].pts / run.goal; return r >= .8 ? 3 : r >= .5 ? 2 : 1; }
 function catchLand() {

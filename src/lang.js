@@ -72,7 +72,7 @@ const LANG = {
     p0: 'Airport', p1: 'Cloud Gate', p2: 'Rainbow', p3: 'Space Station', p4: 'Moon', p5: 'Mars', p6: 'Jupiter', p7: 'Saturn', p8: 'Earth',
     l0: ['Take off', 'Keep jumping to lift the plane!'], l1: ['Up to the clouds', 'Jump with the drum!'],
     l2: ['Storm clouds', 'Green light, jump! Red light, freeze!'], l3: ['Rocket launch', 'Jump as fast as you can!'],
-    l4: ['Dodge the asteroids', 'Jump when an asteroid gets close!'], l5: ['Fast beat, slow beat', 'Listen to the drum and jump along!'],
+    l4: ['Dodge the asteroids', 'See an asteroid? Jump right away!'], l5: ['Fast beat, slow beat', 'Listen to the drum and jump along!'],
     l6: ['Meteor shower', 'Freeze on red, and jump over the asteroids!'], l7: ['Back to Earth', 'Last stage, you can do it!'],
     titleD: 'Little Pilots', subD: 'Lean left and right to steer your plane around the obstacles.', course: 'Route', cSky: 'Blue sky', cStorm: 'Storm', cSpace: 'Asteroids',
     noteSoloD: 'Stand in the middle of the picture, about 2 metres away. Jump to hop over an obstacle. Camera video stays on this computer.',
@@ -125,7 +125,7 @@ const placeIn = (lang, k) => (LANG[lang].the || {})[k] || LANG[lang]['p' + k];
 // Thêm lời nói mới trong game.js thì thêm vào đây, rồi chạy: node voice.mjs && node build.mjs
 function spokenLines(lang) {
   const L = LANG[lang], teams = [0, 1, 2, 3].map(i => L['c' + i]), out = [];
-  for (let n = 1; n <= 10; n++) out.push(String(n));
+  for (let n = 1; n <= 100; n += n < 50 ? 1 : 10) out.push(String(n)); // đếm từng cái tới 50, sau đó đếm theo chục
   for (let k = 0; k < 8; k++) out.push(L.stage(k + 1) + '. ' + L['l' + k].join('. '));
   out.push(L.jumpStart, L.allJump, L.go, L.stopNow, L.goNow, L.up, L.fast, L.slow, L.turbo, L.watchRock, L.nearly, L.where, ...L.onBeat);
   for (const c of teams) out.push(L.whereRace(c), L.lead(c), L.win(c));
