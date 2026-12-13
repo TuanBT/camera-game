@@ -6,7 +6,7 @@ const pick = a => a[Math.floor(Math.random() * a.length)];
 
 /* ───── Lựa chọn và thành tích, lưu trên máy ───── */
 const GAME = document.body.dataset.game, DODGE = GAME === 'dodge', COPY = GAME === 'copy', RUN = GAME === 'run', CATCH = GAME === 'catch', KEY = {jump: 'phi-hanh-gia', dodge: 'phi-cong-nhi', copy: 'lam-theo', run: 'ech-con', catch: 'hai-sao'}[GAME]; // năm game dùng chung file này
-const MOD = DODGE ? {begin: dodgeBegin, intro: dodgeIntro, start: dodgeStart, jump: dodgeJump, play: dodgePlay, stars: dodgeStars, land: dodgeLand, again: dodgeAgain} // luật riêng, mỗi game một file
+const MOD = DODGE ? {begin: dodgeBegin, intro: dodgeIntro, start: dodgeStart, jump: dodgeJump, play: dodgePlay, stars: dodgeStars, land: dodgeLand, again: dodgeAgain, track: dodgeTrack} // luật riêng, mỗi game một file
   : COPY ? {begin: copyBegin, intro: copyIntro, start: copyStart, jump: copyJump, play: copyPlay, stars: copyStars, land: copyLand, again: copyAgain, track: copyTrack, update: copyUpdate, guide: copyGuide}
   : RUN ? {begin: runBegin, intro: runIntro, start: runStart, jump: runJump, play: runPlay, stars: runStars, land: runLand, again: runAgain, update: runUpdate, guide: runGuide}
   : CATCH ? {begin: catchBegin, intro: catchIntro, start: catchNext, jump: p => { p.hd.jump = time; if (!stream) p.hd.key = true; }, play: catchPlay, stars: catchStars, land: catchLand, again: catchAgain, track: catchTrack, guide: catchGuide} : null;
@@ -162,7 +162,7 @@ const players = [];
 function seat(n) {
   while (players.length > n) players.pop();
   while (players.length < n) { const f = document.createElement('canvas'); f.width = f.height = 160; const i = players.length; players.push({i, ...TEAM[i], wins: 0, lane: i, laneX: i, face: f, fx: f.getContext('2d'), det: new JumpDetector()}); }
-  for (const p of players) { Object.assign(p, {seen: -1e9, since: 0, sx: .5, homeX: .5, unit: 5, x: .5, y: .5, hasFace: false, ready: false, near: false, tall: 0}); p.det.reset(); }
+  for (const p of players) { Object.assign(p, {seen: -1e9, since: 0, lead: null, x: .5, y: .5, hasFace: false, ready: false, near: false, tall: 0}); p.det.reset(); }
   rewind();
 }
 function rewind() { for (const p of players) Object.assign(p, {alt: 0, disp: 0, push: 0, wob: 0, lift: 0, place: 0, doneAt: 0, jumpT: -9, dodgeAt: -9, squash: 9, out: 0}); }
@@ -201,6 +201,12 @@ function measure(l) { // từ 7 điểm mốc ra vị trí, độ cao và cỡ n
   if (l[5][2] > .6 && l[6][2] > .6) size = Math.max(size, (midY(5, 6) - sh) * .72);
   return {l, a, size, head, x: 1 - (l[3][0] + l[4][0]) / 2, y: (sh + head) / 2};
 }
+// Lọc One Euro: đứng yên thì lọc kỹ cho khỏi rung, di chuyển nhanh thì lọc nhẹ cho khỏi trễ. t tính bằng giây
+const euro = (min, beta) => ({x: null, v: 0, t: 0, min, beta});
+function sift(f, x, t) {
+  const dt = t - f.t; if (f.x === null || dt > .5) { f.x = x; f.v = 0; f.t = t; return x; } if (dt <= 0) return f.x;
+  const a = c => 1 / (1 + 1 / (TAU * c * dt)); f.v = lerp(f.v, (x - f.x) / dt, a(1.6)); f.x = lerp(f.x, x, a(f.min + f.beta * Math.abs(f.v))); f.t = t; return f.x;
+}
 function seePeople(list, t) {
   let found = list.map(measure).filter(Boolean).sort((p, q) => q.size - p.size);
   found = found.filter((p, i) => !found.slice(0, i).some(q => Math.abs(p.x - q.x) * p.a < .5 * q.size && Math.abs(p.y - q.y) < .7 * q.size)); // một người bị thấy hai lần
@@ -218,7 +224,6 @@ function track(p, q, t) {
   p.seen = t; p.x = lerp(p.x, q.x, .5); p.y = q.y; p.head = q.head; p.l = q.l; p.tall = p.tall ? lerp(p.tall, q.head, .1) : q.head;
   const jumped = p.det.push(t, q.y, q.size, SENS[opts.sens]);
   p.near = p.det.size > .42 || q.head < .05;
-  p.sx = lerp(p.sx, 1 - ((q.l[0][0] + (q.l[1][0] + q.l[2][0]) / 2) / 2 * .6 + (q.l[3][0] + q.l[4][0]) / 2 * .4), .6); p.unit = q.a / p.det.size; // đầu và vai đang lệch về bên nào
   // cắt khuôn mặt đưa vào buồng lái
   const l = q.l, W = video.videoWidth, H = video.videoHeight, cx = (l[0][0] + (l[1][0] + l[2][0]) / 2) / 2 * W, cy = q.head * H, r = p.det.size * H * .62;
   p.fx.setTransform(-1, 0, 0, 1, 160, 0); p.fx.drawImage(video, cx - r, cy - r * 1.08, r * 2, r * 2, 0, 0, 160, 160); p.hasFace = true;

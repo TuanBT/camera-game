@@ -436,7 +436,7 @@ const pick = a => a[Math.floor(Math.random() * a.length)];
 
 /* ───── Lựa chọn và thành tích, lưu trên máy ───── */
 const GAME = document.body.dataset.game, DODGE = GAME === 'dodge', COPY = GAME === 'copy', RUN = GAME === 'run', CATCH = GAME === 'catch', KEY = {jump: 'phi-hanh-gia', dodge: 'phi-cong-nhi', copy: 'lam-theo', run: 'ech-con', catch: 'hai-sao'}[GAME]; // năm game dùng chung file này
-const MOD = DODGE ? {begin: dodgeBegin, intro: dodgeIntro, start: dodgeStart, jump: dodgeJump, play: dodgePlay, stars: dodgeStars, land: dodgeLand, again: dodgeAgain} // luật riêng, mỗi game một file
+const MOD = DODGE ? {begin: dodgeBegin, intro: dodgeIntro, start: dodgeStart, jump: dodgeJump, play: dodgePlay, stars: dodgeStars, land: dodgeLand, again: dodgeAgain, track: dodgeTrack} // luật riêng, mỗi game một file
   : COPY ? {begin: copyBegin, intro: copyIntro, start: copyStart, jump: copyJump, play: copyPlay, stars: copyStars, land: copyLand, again: copyAgain, track: copyTrack, update: copyUpdate, guide: copyGuide}
   : RUN ? {begin: runBegin, intro: runIntro, start: runStart, jump: runJump, play: runPlay, stars: runStars, land: runLand, again: runAgain, update: runUpdate, guide: runGuide}
   : CATCH ? {begin: catchBegin, intro: catchIntro, start: catchNext, jump: p => { p.hd.jump = time; if (!stream) p.hd.key = true; }, play: catchPlay, stars: catchStars, land: catchLand, again: catchAgain, track: catchTrack, guide: catchGuide} : null;
@@ -592,7 +592,7 @@ const players = [];
 function seat(n) {
   while (players.length > n) players.pop();
   while (players.length < n) { const f = document.createElement('canvas'); f.width = f.height = 160; const i = players.length; players.push({i, ...TEAM[i], wins: 0, lane: i, laneX: i, face: f, fx: f.getContext('2d'), det: new JumpDetector()}); }
-  for (const p of players) { Object.assign(p, {seen: -1e9, since: 0, sx: .5, homeX: .5, unit: 5, x: .5, y: .5, hasFace: false, ready: false, near: false, tall: 0}); p.det.reset(); }
+  for (const p of players) { Object.assign(p, {seen: -1e9, since: 0, lead: null, x: .5, y: .5, hasFace: false, ready: false, near: false, tall: 0}); p.det.reset(); }
   rewind();
 }
 function rewind() { for (const p of players) Object.assign(p, {alt: 0, disp: 0, push: 0, wob: 0, lift: 0, place: 0, doneAt: 0, jumpT: -9, dodgeAt: -9, squash: 9, out: 0}); }
@@ -631,6 +631,12 @@ function measure(l) { // từ 7 điểm mốc ra vị trí, độ cao và cỡ n
   if (l[5][2] > .6 && l[6][2] > .6) size = Math.max(size, (midY(5, 6) - sh) * .72);
   return {l, a, size, head, x: 1 - (l[3][0] + l[4][0]) / 2, y: (sh + head) / 2};
 }
+// Lọc One Euro: đứng yên thì lọc kỹ cho khỏi rung, di chuyển nhanh thì lọc nhẹ cho khỏi trễ. t tính bằng giây
+const euro = (min, beta) => ({x: null, v: 0, t: 0, min, beta});
+function sift(f, x, t) {
+  const dt = t - f.t; if (f.x === null || dt > .5) { f.x = x; f.v = 0; f.t = t; return x; } if (dt <= 0) return f.x;
+  const a = c => 1 / (1 + 1 / (TAU * c * dt)); f.v = lerp(f.v, (x - f.x) / dt, a(1.6)); f.x = lerp(f.x, x, a(f.min + f.beta * Math.abs(f.v))); f.t = t; return f.x;
+}
 function seePeople(list, t) {
   let found = list.map(measure).filter(Boolean).sort((p, q) => q.size - p.size);
   found = found.filter((p, i) => !found.slice(0, i).some(q => Math.abs(p.x - q.x) * p.a < .5 * q.size && Math.abs(p.y - q.y) < .7 * q.size)); // một người bị thấy hai lần
@@ -648,7 +654,6 @@ function track(p, q, t) {
   p.seen = t; p.x = lerp(p.x, q.x, .5); p.y = q.y; p.head = q.head; p.l = q.l; p.tall = p.tall ? lerp(p.tall, q.head, .1) : q.head;
   const jumped = p.det.push(t, q.y, q.size, SENS[opts.sens]);
   p.near = p.det.size > .42 || q.head < .05;
-  p.sx = lerp(p.sx, 1 - ((q.l[0][0] + (q.l[1][0] + q.l[2][0]) / 2) / 2 * .6 + (q.l[3][0] + q.l[4][0]) / 2 * .4), .6); p.unit = q.a / p.det.size; // đầu và vai đang lệch về bên nào
   // cắt khuôn mặt đưa vào buồng lái
   const l = q.l, W = video.videoWidth, H = video.videoHeight, cx = (l[0][0] + (l[1][0] + l[2][0]) / 2) / 2 * W, cy = q.head * H, r = p.det.size * H * .62;
   p.fx.setTransform(-1, 0, 0, 1, 160, 0); p.fx.drawImage(video, cx - r, cy - r * 1.08, r * 2, r * 2, 0, 0, 160, 160); p.hasFace = true;
@@ -910,7 +915,22 @@ function dodgeBegin() {
   for (const p of players) Object.assign(p, {px: 0, tx: 0, v: 0, bank: 0, hitAt: -9, hopAt: -9, starAt: -9, hits: 0, got: 0, row: 0, streak: 0, clean: true});
 }
 function dodgeIntro() { setState('intro'); const [a, b] = T('d_' + opts.course); tell(a, b); say(l => LANG[l]['d_' + opts.course].join('. '), 4); }
-function dodgeStart() { for (const p of players) { p.homeX = p.sx; p.moved = time; } run.tipAt = time; } // chỗ đang đứng là giữa làn
+function dodgeStart() { for (const p of players) { p.pv = 0; p.moved = time; const s = p.lead; if (s) { s.home = s.f.x; s.bias = s.home - s.foot; } } run.tipAt = time; } // chỗ đang đứng là giữa làn
+/* Lái bằng đầu: đầu lệch khỏi tâm bao nhiêu bề ngang vai. Cỡ người đo rất chậm, để máy đo lại cỡ người thì máy bay không giật theo.
+   home: tâm; foot: chỗ đứng, đo ở hông, không thấy hông thì đo ở vai; bias: lúc đứng thẳng, đầu lệch với chỗ đứng bao nhiêu. */
+function dodgeTrack(p, q, t) {
+  const l = q.l, x = (1 - (l[0][0] * .3 + (l[1][0] + l[2][0]) * .35)) * q.a, k = l[5][2] > .6 && l[6][2] > .6 ? 5 : 3, foot = (1 - (l[k][0] + l[k + 1][0]) / 2) * q.a;
+  const s = p.lead = p.lead || {f: euro(1.1, 3), size: q.size, home: x, foot, bias: x - foot, k};
+  if (s.f.x !== null && t / 1000 - s.f.t > 1.5) Object.assign(s, {home: x, foot, bias: x - foot, k}); else if (s.k !== k) { s.bias += s.foot - foot; s.foot = foot; s.k = k; }
+  s.size = lerp(s.size, q.size, .04); s.foot = lerp(s.foot, foot, .1); sift(s.f, x, t / 1000);
+}
+function steer(p, dt) { // -1 là mép trái, 1 là mép phải
+  const s = p.lead; if (!s || s.f.x === null) return 0;
+  const age = clamp(performance.now() / 1000 - s.f.t, 0, .12), x = s.f.x + s.f.v * (age + .07), off = (x - s.home) / s.size; // đoán trước một chút để bù độ trễ của camera
+  s.bias = lerp(s.bias, s.f.x - s.foot, dt / 25); const walk = s.foot + s.bias - s.home, far = Math.abs(walk) / s.size;
+  if (far > .9) s.home += walk * dt / 2.5; else if (Math.abs(off) < .3) s.home += walk * dt / 12; // chỉ dời tâm khi bé đã bước hẳn sang chỗ khác; đang nghiêng thì tâm đứng yên
+  const u = Math.sign(off) * Math.max(0, Math.abs(off) - .04) / .46; return u / Math.cbrt(1 + Math.abs(u) ** 3); // gần giữa thì nhạy, ra mép thì êm
+}
 function dodgeJump(p) { if (time - p.hopAt < HOP + .9 || p.place) return; p.hopAt = time; p.push = 1; sfx.jump(p.i * 2); }
 
 function dodgePlay(dt) {
@@ -918,9 +938,9 @@ function dodgePlay(dt) {
   const ease = k => 1 - Math.exp(-dt * k), top = Math.max(...players.map(p => p.alt)), kid = opts.boost && !solo() ? shortest() : null;
   for (const p of players) {
     const [L, R] = KEYS[p.i], key = (held.has(R) ? 1 : 0) - (held.has(L) ? 1 : 0);
-    if (stream && !key) { p.tx = clamp((p.sx - p.homeX) * p.unit / 1.05, -1, 1); p.homeX = lerp(p.homeX, p.sx, dt / 16); } else p.tx = key; // bé đứng lệch dần thì tâm tự dời theo
+    p.tx = stream && !key ? steer(p, dt) : key; const w = stream && !key ? 12 : 13; p.pv = (p.pv || 0) + (w * w * (p.tx - p.px) - 2 * w * (p.pv || 0)) * dt; p.px = clamp(p.px + p.pv * dt, -1.05, 1.05); // lò xo êm: có đà, không khựng, không lắc
     if (Math.abs(p.tx) > .3) p.moved = time;
-    p.bank = lerp(p.bank, clamp((p.tx - p.px) * 1.1, -.5, .5), ease(9)); p.px = lerp(p.px, p.tx, ease(9));
+    p.bank = lerp(p.bank, clamp(p.pv * .11, -.5, .5), ease(10));
     if (p.place) continue;
     const since = time - p.hitAt, want = since < .5 ? .12 : 1 + (time - p.starAt < 1 ? .4 : 0) + (top - p.alt > 4 ? .12 : 0) + (p === kid ? .05 : 0);
     p.v = lerp(p.v, want, ease(since < .5 ? 14 : 1.9)); p.alt = Math.min(run.goal, p.alt + p.v * CRUISE * dt); if (p.push < .25 && p.v > .5) p.push = .25 + (p.v - 1) * .8;
