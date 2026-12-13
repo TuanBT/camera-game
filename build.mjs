@@ -53,4 +53,5 @@ for (const [file, slug, swap] of [['Phi hanh gia nhi.html', 'phi-hanh-gia'], ['P
 writeFileSync(at('docs/index.html'), fillIn(txt('web/index.html').replace('/*{{FONTS}}*/', () => fonts), {ICON: icon}));
 for (const f of readdirSync(at('web/shots'))) { mkdirSync(at('docs/shots'), {recursive: true}); copyFileSync(at('web/shots/' + f), at('docs/shots/' + f)); }
 writeFileSync(at('docs/.nojekyll'), '');
+writeFileSync(at('docs/CNAME'), 'cameragame.buitientuan.com\n'); // tên miền riêng của GitHub Pages
 console.log('docs/assets:', readdirSync(at('docs/assets')).join(', '));

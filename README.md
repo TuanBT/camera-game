@@ -4,34 +4,34 @@
 
 <p align="center">Jump and lean in front of your laptop camera to play. No controller needed.</p>
 
-<p align="center"><a href="https://tuanbt.github.io/camera-game/"><b>Play now</b></a></p>
+<p align="center"><a href="https://cameragame.buitientuan.com/"><b>Play now</b></a></p>
 
 <p align="center"><img src="web/shots/race.jpg" width="820" alt="Four planes flown by frogs racing through the sky"></p>
 
 ## Games
 
-**[Little Astronauts](https://tuanbt.github.io/camera-game/phi-hanh-gia/)** (Vietnamese and English)
+**[Little Astronauts](https://cameragame.buitientuan.com/phi-hanh-gia/)** (Vietnamese and English)
 
 - Solo: 8 stages from the airport into space and back to Earth, each with its own way of jumping (free jumping, drum beat, red light and green light, speed, dodging asteroids)
 - Race: 2 to 4 players side by side in front of one camera, each with their own face in the cockpit
 - Three camera view sizes, or a separate camera window for a second screen
 
-**[Little Pilots](https://tuanbt.github.io/camera-game/phi-cong-nhi/)** (Vietnamese and English)
+**[Little Pilots](https://cameragame.buitientuan.com/phi-cong-nhi/)** (Vietnamese and English)
 
 - Lean or step left and right to steer around birds, storm clouds and asteroids; jump to hop over one
 - 1 to 4 players, each in their own lane with the same obstacles. A bump slows you down, a star speeds you up
 
-**[Copy the Astronaut](https://tuanbt.github.io/camera-game/lam-theo/)** (Vietnamese and English)
+**[Copy the Astronaut](https://cameragame.buitientuan.com/lam-theo/)** (Vietnamese and English)
 
 - A frog astronaut shows a move and everyone copies it: hands up, airplane arms, crouch, jump, clap, touch your nose, stand on one leg and more (13 moves, 3 levels)
 - Solo, or 2 to 4 players: the first to copy gets 2 points, the others get 1. Each player's astronaut mirrors their real movements
 
-**[Star Catcher](https://tuanbt.github.io/camera-game/hai-sao/)** (Vietnamese and English)
+**[Star Catcher](https://cameragame.buitientuan.com/hai-sao/)** (Vietnamese and English)
 
 - Stars pop up around you in the camera picture; reach out and touch them. Catch them all, by colour, or by number
 - Solo, or 2 to 4 players, each catching stars ringed in their own colour
 
-**[Frog on the Lotus Pond](https://tuanbt.github.io/camera-game/ech-con/)** (Vietnamese and English)
+**[Frog on the Lotus Pond](https://cameragame.buitientuan.com/ech-con/)** (Vietnamese and English)
 
 - The frog runs by itself: wait for the green strip, then jump once. Jumping non-stop tires the frog out, so the game rewards waiting
 - Solo with 3 levels, or a race for 2 to 4 players
