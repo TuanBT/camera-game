@@ -10,18 +10,19 @@
 
 ## Games
 
-Every game lets you choose how long a round lasts, for example 10 to 100 stars, 10 to 100 jumps, or 1 to 5 minutes of flying.
+Every game lets you choose how long a round lasts, for example 10 to 100 stars, 10 to 100 jumps, 1 to 5 minutes of flying, or 2 to 4 places to explore. Instructions are read aloud and acted out by a frog, so a child who cannot read yet can play.
 
 **[Little Astronauts](https://cameragame.buitientuan.com/phi-hanh-gia/)** (Vietnamese and English)
 
-- Solo: 8 stages from the airport into space and back to Earth, each with its own way of jumping (free jumping, drum beat, red light and green light, speed, dodging asteroids)
+- Solo: 8 stages from the airport into space and back to Earth, each with its own way of jumping (free jumping, hopping from cloud to cloud and from little planet to little planet, red light and green light, speed, dodging asteroids)
 - Race: 2 players side by side in front of one camera, each with their own face in the cockpit
 - Three camera view sizes, or a separate camera window for a second screen
 
 **[Little Pilots](https://cameragame.buitientuan.com/phi-cong-nhi/)** (Vietnamese and English)
 
-- Lean or step left and right to steer around birds, storm clouds and asteroids; jump to hop over one
-- 1 or 2 players, each in their own lane with the same obstacles. A bump slows you down, a star speeds you up
+- Explore: baby stars are lost, and you fly out to find them. Every trip is put together at random: from the airport through a sky (a balloon festival or the northern lights), then by rocket past the Moon, Mars, Saturn or a rainbow nebula. Lean to choose the way at each fork, follow the frog's moves when something surprising happens, and take photos of 18 planes and space things for the explorer book, which is kept in this browser
+- Straight routes: lean or step left and right to steer around birds, storm clouds and asteroids; jump to hop over one
+- 1 player for Explore; 1 or 2 players on the straight routes, each in their own lane with the same obstacles. A bump slows you down, a star speeds you up
 
 **[Copy the Astronaut](https://cameragame.buitientuan.com/lam-theo/)** (Vietnamese and English)
 
@@ -57,7 +58,7 @@ node voice.mjs   # only after changing spoken lines in src/lang.js; needs edge-t
 
 | Folder | Contents |
 |---|---|
-| `src/` | All five games share one engine: `game.js` (camera, players, voice, scenes, and the rules of Little Astronauts), `worker.js` pose tracking, `lang.js` texts, `art.js` and `pond.js` drawings. Each other game has its own rules file: `dodge.js` Little Pilots, `copy.js` Copy the Astronaut, `catch.js` Star Catcher with its two drawing modes in `draw.js` and `paint.js`, `run.js` Frog on the Lotus Pond |
+| `src/` | All five games share one engine: `game.js` (camera, players, voice, scenes, and the rules of Little Astronauts), `worker.js` pose tracking, `lang.js` texts, `art.js` and `pond.js` drawings. Each other game has its own rules file: `dodge.js` Little Pilots with its Explore mode in `trip.js` (rules) and `lands.js` (places and photos), `copy.js` Copy the Astronaut, `catch.js` Star Catcher with its two drawing modes in `draw.js` and `paint.js`, `run.js` Frog on the Lotus Pond |
 | `web/` | Landing page |
 | `vendor/` | MediaPipe, pose model, font and voice clips |
 | `docs/` | Built website, served by GitHub Pages |

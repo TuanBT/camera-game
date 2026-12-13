@@ -11,9 +11,9 @@ const LANG = {
     noteRace: 'Mọi người đứng cạnh nhau, cách máy khoảng 2,5 mét, không che nhau. Hình camera chỉ xử lý trên máy này.',
     keysSolo: 'Chơi bằng phím cách', keysRace: 'Chơi bằng phím 1 và 2',
     p0: 'Sân bay', p1: 'Cổng mây', p2: 'Cầu vồng', p3: 'Trạm vũ trụ', p4: 'Mặt Trăng', p5: 'Sao Hỏa', p6: 'Sao Mộc', p7: 'Sao Thổ', p8: 'Trái Đất',
-    l0: ['Cất cánh', 'Nhảy liên tục để máy bay cất cánh!'], l1: ['Leo lên mây', 'Nhảy theo tiếng trống nhé!'],
+    l0: ['Cất cánh', 'Nhảy liên tục để máy bay cất cánh!'], l1: ['Leo lên mây', 'Đám mây bay tới trên đầu thì nhảy lên nhé!'],
     l2: ['Mây giông', 'Đèn xanh thì nhảy, đèn đỏ thì đứng yên!'], l3: ['Phóng tên lửa', 'Nhảy thật nhanh nào!'],
-    l4: ['Né thiên thạch', 'Thiên thạch bay tới thì nhảy lên để né!'], l5: ['Nhịp nhanh, nhịp chậm', 'Nghe tiếng trống rồi nhảy theo nhé!'],
+    l4: ['Né thiên thạch', 'Thiên thạch bay tới thì nhảy lên để né!'], l5: ['Nhảy qua hành tinh nhỏ', 'Hành tinh nhỏ bay tới trên đầu thì nhảy lên nhé!'],
     l6: ['Mưa sao băng', 'Đèn đỏ thì đứng yên, có thiên thạch thì nhảy né!'], l7: ['Về Trái Đất', 'Chặng cuối rồi, cố lên!'],
     titleD: 'Phi công nhí', subD: 'Nghiêng người sang trái, sang phải để lái máy bay né chướng ngại vật.', course: 'Đường bay', cSky: 'Trời xanh', cStorm: 'Mây giông', cSpace: 'Thiên thạch',
     noteSoloD: 'Đứng giữa khung hình, cách máy khoảng 2 mét. Nhảy một cái để vọt qua chướng ngại. Hình camera chỉ xử lý trên máy này.',
@@ -21,6 +21,20 @@ const LANG = {
     keysSoloD: 'Chơi bằng phím mũi tên', keysRaceD: 'Chơi bằng phím: mũi tên, và A W D',
     d_sky: ['Trời xanh', 'Nghiêng người sang hai bên để né chim và khinh khí cầu!'], d_storm: ['Mây giông', 'Né mây đen và tia chớp nhé!'], d_space: ['Vành đai thiên thạch', 'Né thiên thạch và đĩa bay nhé!'],
     lean: 'Nghiêng người sang một bên nào!', careful: 'Ối, cẩn thận!', result: (s, h) => 'Con nhặt được ' + s + ' ngôi sao, va chạm ' + h + ' lần.', nextD: 'Nhảy một cái để bay đường tiếp theo',
+    // Thám hiểm: một kiểu chơi của Phi công nhí. Vùng đất và ảnh trong sổ có tên x_ cộng mã trong lands.js; ảnh thì gồm tên và một điều hay về nó
+    cTrip: 'Thám hiểm', legs: 'Độ dài (số nơi sẽ ghé)', book: 'Sổ thám hiểm', x_count: (a, b) => 'Đã chụp được ' + a + ' trên ' + b + ' tấm ảnh. Chạm vào ảnh để nghe.',
+    d_trip: ['Đi tìm sao nhí', 'Mấy bạn sao nhí bị lạc rồi. Nghiêng người để lái máy bay, mình đi tìm rồi đưa các bạn về với sao mẹ nhé!'], x_more: 'Lại có sao nhí bị lạc rồi. Mình bay đi tìm nào!',
+    x_fork: 'Con muốn bay tới đâu? Nghiêng người để chọn nhé!', x_at: id => 'Tới ' + LANG.vi['x_' + id] + ' rồi!', x_space: 'Ra vũ trụ rồi! Máy bay biến thành tên lửa!',
+    x_see: 'Sao nhí kia rồi! Bay lại đón bạn nào!', x_got: 'Đón được sao nhí rồi!', x_photo: 'Bay lại gần để chụp ảnh nào!', x_mom: 'Sao mẹ kia rồi! Mình về tới nơi rồi!', x_final: 'Các bạn sao nhí về với mẹ rồi! Cảm ơn con nhiều nhé!',
+    x_wings: 'Gió to quá! Dang hai tay ra để lướt gió nào!', x_wave: 'Có bạn ếch kìa! Vẫy tay chào bạn nào!', x_up: 'Mưa sao băng! Giơ hai tay lên đón sao nào!', x_clap: 'Mây mù chắn đường rồi! Vỗ tay để xua mây nào!', x_jump: 'Chắn hết đường rồi! Nhảy qua nào!',
+    x_done: 'Sao nhí về với mẹ rồi!', x_res: (n, a, b) => (n ? 'Con chụp được ' + n + ' tấm ảnh mới. ' : '') + 'Sổ đã có ' + a + ' trên ' + b + ' tấm.', x_next: 'Nhảy một cái để đi chuyến nữa',
+    x_fest: 'Lễ hội khinh khí cầu', x_aurora: 'Bầu trời cực quang', x_moon: 'Mặt Trăng', x_mars: 'Sao Hỏa', x_ring: 'Sao Thổ', x_nebula: 'Tinh vân cầu vồng',
+    x_heli: ['Trực thăng', 'Cánh quạt quay tít để bay thẳng lên trời.'], x_blimp: ['Khí cầu', 'Bên trong chứa đầy khí nhẹ nên nó bay lơ lửng.'], x_sonic: ['Máy bay siêu thanh', 'Nó bay nhanh hơn cả âm thanh.'],
+    x_biplane: ['Máy bay hai tầng cánh', 'Ngày xưa người ta bay bằng máy bay này đấy.'], x_liner: ['Máy bay chở khách', 'Nó chở mấy trăm người đi khắp thế giới.'], x_meteor: ['Sao băng', 'Đó là hòn đá nhỏ cháy sáng khi rơi từ vũ trụ xuống.'],
+    x_sat: ['Vệ tinh', 'Nó bay vòng vòng và chụp ảnh từ trên cao.'], x_lander: ['Tàu đổ bộ', 'Nó có chân để đáp nhẹ nhàng xuống Mặt Trăng.'], x_astro: ['Phi hành gia', 'Ở Mặt Trăng người nhẹ lắm, nhảy được rất cao.'],
+    x_rover: ['Xe tự hành', 'Nó chạy trên Sao Hỏa để tìm hiểu đất đá.'], x_mheli: ['Trực thăng Sao Hỏa', 'Đây là chiếc trực thăng đầu tiên bay ở hành tinh khác.'], x_martian: ['Bạn Sao Hỏa', 'Bạn ấy chỉ có trong truyện thôi, nhưng dễ thương quá.'],
+    x_probe: ['Tàu thăm dò', 'Nó phải bay nhiều năm mới tới được Sao Thổ.'], x_comet: ['Sao chổi', 'Đó là một quả cầu băng có cái đuôi rất dài.'], x_ufo: ['Đĩa bay', 'Có bạn ếch ngoài hành tinh đang lái kìa.'],
+    x_scope: ['Kính viễn vọng không gian', 'Nó chụp ảnh những ngôi sao ở rất xa.'], x_galaxy: ['Thiên hà', 'Có hàng tỉ ngôi sao cùng quay với nhau.'], x_hole: ['Hố đen', 'Nó hút mạnh tới mức ánh sáng cũng không thoát ra được.'],
     titleK: 'Làm theo phi hành gia', subK: 'Nhìn phi hành gia ếch rồi làm y hệt: giơ tay, ngồi xổm, vỗ tay, nhảy…', set: 'Mức chơi', easy: 'Dễ', mid: 'Vừa', hard: 'Khó', startK: 'Bật camera và chơi',
     noteSoloK: 'Đứng cách máy khoảng 2 mét, sao cho thấy được cả hai tay khi dang ra. Hình camera chỉ xử lý trên máy này.',
     noteRaceK: 'Đứng cách nhau một sải tay, cách máy khoảng 2,5 mét. Ai làm đúng trước được 2 điểm, làm sau được 1 điểm. Hình camera chỉ xử lý trên máy này.',
@@ -49,7 +63,7 @@ const LANG = {
     stage: n => 'Chặng ' + n, c0: 'đỏ', c1: 'xanh', c2: 'vàng', c3: 'hồng',
     comeHere: 'Bé đứng trước máy nhé', closer: 'Chưa thấy rõ, đứng gần máy hơn một chút nhé', missing: n => 'Còn thiếu ' + n + ' người', back: 'Lùi ra xa một chút nhé', still: 'Đứng yên một chút…',
     jumpStart: 'Nhảy một cái để bắt đầu!', allJump: 'Mỗi người nhảy một cái để sẵn sàng!', where: 'Bé đâu rồi?', whereRace: c => 'Đội ' + c + ' đứng vào khung hình nhé', up: 'Nhảy lên nào!',
-    go: 'Bay!', stopNow: 'Dừng!', goNow: 'Nhảy!', oops: 'Ối!', slip: 'Tụt rồi!', onBeat: ['Đúng nhịp!', 'Giỏi quá!', 'Tuyệt vời!'], dodged: 'Né được rồi!', bump: 'Cộp!', fast: 'Nhanh lên!', slow: 'Chậm lại nào!', turbo: 'Tăng tốc!',
+    go: 'Bay!', stopNow: 'Dừng!', goNow: 'Nhảy!', oops: 'Ối!', slip: 'Tụt rồi!', onBeat: ['Hay quá!', 'Giỏi quá!', 'Tuyệt vời!'], dodged: 'Né được rồi!', bump: 'Cộp!', fast: 'Nhanh lên!', slow: 'Chậm lại nào!', turbo: 'Tăng tốc!',
     watchRock: 'Thiên thạch tới kìa!', lead: c => 'Đội ' + c + ' đang dẫn đầu!', nearly: 'Sắp tới nơi rồi!',
     arrived: p => 'Tới ' + p + ' rồi!', home: 'Về tới Trái Đất rồi!', arrivedSay: p => 'Giỏi quá! Con đã bay tới ' + p + ' rồi!', final: 'Con đã bay hết tám chặng! Con là phi hành gia giỏi nhất!',
     rest: 'Nghỉ lấy hơi một chút nhé…', water: 'Uống ngụm nước rồi bay tiếp nhé…', next: 'Nhảy một cái để bay tiếp', again: 'Nhảy một cái để bay lại từ đầu', today: n => 'Hôm nay con đã nhảy ' + n + ' cái.',
@@ -70,9 +84,9 @@ const LANG = {
     noteRace: 'Stand side by side, about 2.5 metres away, without blocking each other. Camera video stays on this computer.',
     keysSolo: 'Play with the space bar', keysRace: 'Play with keys 1 and 2',
     p0: 'Airport', p1: 'Cloud Gate', p2: 'Rainbow', p3: 'Space Station', p4: 'Moon', p5: 'Mars', p6: 'Jupiter', p7: 'Saturn', p8: 'Earth',
-    l0: ['Take off', 'Keep jumping to lift the plane!'], l1: ['Up to the clouds', 'Jump with the drum!'],
+    l0: ['Take off', 'Keep jumping to lift the plane!'], l1: ['Up to the clouds', 'When a cloud floats over your head, jump onto it!'],
     l2: ['Storm clouds', 'Green light, jump! Red light, freeze!'], l3: ['Rocket launch', 'Jump as fast as you can!'],
-    l4: ['Dodge the asteroids', 'See an asteroid? Jump right away!'], l5: ['Fast beat, slow beat', 'Listen to the drum and jump along!'],
+    l4: ['Dodge the asteroids', 'See an asteroid? Jump right away!'], l5: ['Little planets', 'When a little planet floats over your head, jump onto it!'],
     l6: ['Meteor shower', 'Freeze on red, and jump over the asteroids!'], l7: ['Back to Earth', 'Last stage, you can do it!'],
     titleD: 'Little Pilots', subD: 'Lean left and right to steer your plane around the obstacles.', course: 'Route', cSky: 'Blue sky', cStorm: 'Storm', cSpace: 'Asteroids',
     noteSoloD: 'Stand in the middle of the picture, about 2 metres away. Jump to hop over an obstacle. Camera video stays on this computer.',
@@ -80,6 +94,19 @@ const LANG = {
     keysSoloD: 'Play with the arrow keys', keysRaceD: 'Play with keys: arrows, and A W D',
     d_sky: ['Blue sky', 'Lean left and right to dodge the birds and balloons!'], d_storm: ['Storm', 'Dodge the dark clouds and the lightning!'], d_space: ['Asteroid belt', 'Dodge the asteroids and the flying saucers!'],
     lean: 'Lean to one side!', careful: 'Oops, watch out!', result: (s, h) => 'You caught ' + s + ' stars and bumped ' + h + ' times.', nextD: 'Jump once to fly the next route',
+    cTrip: 'Explore', legs: 'Length (number of places)', book: 'Explorer book', x_count: (a, b) => 'You have ' + a + ' of ' + b + ' photos. Touch a photo to hear about it.',
+    d_trip: ['Find the baby stars', 'The baby stars are lost. Lean to steer your plane, and let us find them and bring them home to their mother!'], x_more: 'More baby stars are lost. Let us fly out and find them!',
+    x_fork: 'Where do you want to fly? Lean to choose!', x_at: id => 'Welcome to ' + ({moon: 'the Moon', mars: 'Mars', ring: 'Saturn'}[id] || 'the ' + LANG.en['x_' + id]) + '!', x_space: 'We are in space! The plane turned into a rocket!',
+    x_see: 'There is a baby star! Fly over and pick it up!', x_got: 'You found a baby star!', x_photo: 'Fly close to take a picture!', x_mom: 'There is the mother star! We made it!', x_final: 'The baby stars are home with their mother! Thank you so much!',
+    x_wings: 'So windy! Stretch out your arms and glide!', x_wave: 'Look, a frog friend! Wave hello!', x_up: 'Shooting stars! Put your hands up and catch them!', x_clap: 'Fog is in the way! Clap your hands to blow it away!', x_jump: 'The way is blocked! Jump over it!',
+    x_done: 'The baby stars are home!', x_res: (n, a, b) => (n ? 'You took ' + n + ' new photo' + (n > 1 ? 's' : '') + '. ' : '') + 'Your book has ' + a + ' of ' + b + '.', x_next: 'Jump once to go on another trip',
+    x_fest: 'Balloon Festival', x_aurora: 'Northern Lights', x_moon: 'Moon', x_mars: 'Mars', x_ring: 'Saturn', x_nebula: 'Rainbow Nebula',
+    x_heli: ['Helicopter', 'Its spinning blades lift it straight up.'], x_blimp: ['Airship', 'It floats because it is full of light gas.'], x_sonic: ['Supersonic jet', 'It flies faster than sound.'],
+    x_biplane: ['Biplane', 'People flew planes like this long ago.'], x_liner: ['Airliner', 'It carries hundreds of people around the world.'], x_meteor: ['Shooting star', 'It is a little space rock that glows as it falls.'],
+    x_sat: ['Satellite', 'It flies round and round, taking pictures from high above.'], x_lander: ['Moon lander', 'It has legs to land softly on the Moon.'], x_astro: ['Astronaut', 'On the Moon you feel light and can jump very high.'],
+    x_rover: ['Rover', 'It drives around Mars to study the rocks.'], x_mheli: ['Mars helicopter', 'It was the first helicopter to fly on another planet.'], x_martian: ['Little Martian', 'This friend only lives in stories, but how cute!'],
+    x_probe: ['Space probe', 'It flew for years to reach Saturn.'], x_comet: ['Comet', 'It is a ball of ice with a very long tail.'], x_ufo: ['Flying saucer', 'A frog from outer space is flying it.'],
+    x_scope: ['Space telescope', 'It takes pictures of stars far, far away.'], x_galaxy: ['Galaxy', 'Billions of stars, all spinning together.'], x_hole: ['Black hole', 'It pulls so hard that even light cannot get out.'],
     titleK: 'Copy the Astronaut', subK: 'Watch the frog astronaut and do the same: hands up, crouch, clap, jump…', set: 'Level', easy: 'Easy', mid: 'Medium', hard: 'Hard', startK: 'Turn on camera and play',
     noteSoloK: 'Stand about 2 metres away, so both hands stay in the picture when you spread your arms. Camera video stays on this computer.',
     noteRaceK: "Stand an arm's length apart, about 2.5 metres away. The first to copy a move gets 2 points, the others get 1. Camera video stays on this computer.",
@@ -108,7 +135,7 @@ const LANG = {
     stage: n => 'Stage ' + n, c0: 'Red', c1: 'Blue', c2: 'Yellow', c3: 'Pink',
     comeHere: 'Stand in front of the camera', closer: 'Hard to see you, step a little closer', missing: n => n === 1 ? 'Waiting for 1 more player' : 'Waiting for ' + n + ' more players', back: 'Take a step back', still: 'Hold still…',
     jumpStart: 'Jump once to start!', allJump: 'Everyone jump once to get ready!', where: 'Where are you?', whereRace: c => c + ' team, step into the picture', up: 'Jump!',
-    go: 'Go!', stopNow: 'Stop!', goNow: 'Jump!', oops: 'Oops!', slip: 'Slipped!', onBeat: ['On the beat!', 'Great job!', 'Awesome!'], dodged: 'You dodged it!', bump: 'Bonk!', fast: 'Faster!', slow: 'Slow down!', turbo: 'Turbo!',
+    go: 'Go!', stopNow: 'Stop!', goNow: 'Jump!', oops: 'Oops!', slip: 'Slipped!', onBeat: ['Nice one!', 'Great job!', 'Awesome!'], dodged: 'You dodged it!', bump: 'Bonk!', fast: 'Faster!', slow: 'Slow down!', turbo: 'Turbo!',
     watchRock: 'Asteroid coming!', lead: c => c + ' team takes the lead!', nearly: 'Almost there!',
     arrived: p => 'You reached ' + p + '!', home: 'You are back on Earth!', arrivedSay: p => 'Great job! You made it to ' + p + '!', final: 'You finished all eight stages! You are the best astronaut ever!',
     rest: 'Catch your breath…', water: 'Have a sip of water, then fly on…', next: 'Jump once to fly on', again: 'Jump once to start again', today: n => 'You jumped ' + n + ' times today.',
@@ -121,22 +148,26 @@ const LANG = {
 
 const placeIn = (lang, k) => (LANG[lang].the || {})[k] || LANG[lang]['p' + k];
 
-// Mọi câu game có thể nói. voice.mjs tạo MP3 theo danh sách này.
-// Thêm lời nói mới trong game.js thì thêm vào đây, rồi chạy: node voice.mjs && node build.mjs
-function spokenLines(lang) {
-  const L = LANG[lang], teams = [0, 1].map(i => L['c' + i]), out = [];
-  for (let n = 1; n <= 100; n += n < 50 ? 1 : 10) out.push(String(n)); // đếm từng cái tới 50, sau đó đếm theo chục
-  for (let k = 0; k < 8; k++) out.push(L.stage(k + 1) + '. ' + L['l' + k].join('. '));
-  out.push(L.jumpStart, L.allJump, L.go, L.stopNow, L.goNow, L.up, L.fast, L.slow, L.turbo, L.watchRock, L.nearly, L.where, ...L.onBeat);
-  for (const c of teams) out.push(L.whereRace(c), L.lead(c), L.win(c));
-  for (const k of [4, 5, 7]) for (const c of teams) out.push(L.winSay(c, placeIn(lang, k)));
-  for (let k = 1; k <= 7; k++) out.push(L.arrivedSay(placeIn(lang, k)));
-  out.push(L.final);
-  for (const c of ['sky', 'storm', 'space']) out.push(L['d_' + c].join('. ')); // Phi công nhí
-  out.push(L.lean, L.careful);
-  for (const k of ['go', 'up', 'wings', 'squat', 'jump', 'head', 'clap', 'wave', 'nose', 'hips', 'tilt', 'freeze', 'leg', 'run', 'skip', 'final']) out.push(L['k_' + k]); // Làm theo phi hành gia
-  out.push(L.r_go, L.r_wait, L.r_still, L.r_final, L.r_again); // Ếch con nhảy ao sen
-  out.push(L.s_go, L.s_all, L.s_wrong, L.s_final, ...['red', 'yellow', 'blue', 'green', 'purple'].map(c => L.s_color(L['h_' + c])), ...L.nums.slice(1).map(n => L.s_num(n))); // Hái sao bằng tay
-  out.push(L.d_go, L.d_final, L.f_go, L.f_turn, L.f_done, L.f_final, L.f_rub, ...L.f_width, ...['red', 'yellow', 'blue', 'green', 'purple', 'orange', 'pink', 'black', 'rainbow'].map(c => L.f_color(L['h_' + c])), ...['kite', 'house', 'star', 'boat', 'crown', 'tree', 'heart', 'cat', 'car', 'fish', 'rocket', 'plane'].map(x => L.d_pic(L['o_' + x]))); // Cầm bút vẽ
-  return [...new Set(out)];
+// Câu đọc tạm khi dịch vụ chưa tạo được giọng (xem vendor/voice-vi/failed.json). Có file giọng thật thì game tự dùng file thật. Câu đọc tạm phải nằm cùng gói.
+const STAND_IN = {
+  'Chặng 6. Nhảy qua hành tinh nhỏ. Hành tinh nhỏ bay tới trên đầu thì nhảy lên nhé!': 'Nhảy lên nào!', 'Chắn hết đường rồi! Nhảy qua nào!': 'Nhảy lên nào!', 'Đón được sao nhí rồi!': 'Giỏi quá!', 'Tới Bầu trời cực quang rồi!': 'Bầu trời cực quang',
+  'Khí cầu! Bên trong chứa đầy khí nhẹ nên nó bay lơ lửng.': 'Tuyệt vời!', 'Sao chổi! Đó là một quả cầu băng có cái đuôi rất dài.': 'Tuyệt vời!', 'Hố đen! Nó hút mạnh tới mức ánh sáng cũng không thoát ra được.': 'Tuyệt vời!',
+};
+
+// Mọi câu game có thể nói, chia theo gói: base là câu game nào cũng dùng, còn lại là câu riêng của từng game.
+// Bản web chỉ tải gói base và gói của game đang mở, đúng thứ tiếng đang chọn. Câu nằm sai gói thì game đó sẽ im lặng ở câu ấy.
+// Thêm lời nói mới thì thêm vào đây, rồi chạy: node voice.mjs && node build.mjs
+function spokenPacks(lang) {
+  const L = LANG[lang], teams = [0, 1].map(i => L['c' + i]), nums = (a, b, step = 1) => { const o = []; for (let n = a; n <= b; n += step) o.push(String(n)); return o; }, all = (pre, keys) => keys.split(' ').map(k => L[pre + k]);
+  const base = [...nums(1, 20), ...nums(30, 100, 10), ...all('', 'comeHere closer back still jumpStart allJump go nearly where'), L.missing(1), L.missing(2), ...L.onBeat, ...teams.flatMap(c => [L.whereRace(c), L.lead(c), L.win(c)])];
+  const jump = [...nums(21, 49).filter(n => n % 10), ...nums(0, 7).map(k => L.stage(+k + 1) + '. ' + L['l' + k].join('. ')), ...all('', 'stopNow goNow up fast slow turbo watchRock final next again rematch'), ...[4, 5, 7].flatMap(k => teams.map(c => L.winSay(c, placeIn(lang, k)))), ...nums(1, 7).map(k => L.arrivedSay(placeIn(lang, k)))];
+  const dodge = [...['trip', 'sky', 'storm', 'space'].map(c => L['d_' + c].join('. ')), ...all('', 'lean careful up nextD rematch'), ...[2, 3, 7].map(k => L.arrivedSay(placeIn(lang, k))),
+    ...all('x_', 'more fork space see got photo mom final next wings wave up clap jump fest aurora moon mars ring nebula'), ...'fest aurora moon mars ring nebula'.split(' ').map(k => L.x_at(k)), // Thám hiểm
+    ...all('x_', 'heli blimp sonic biplane liner meteor sat lander astro rover mheli martian probe comet ufo scope galaxy hole').map(x => x.join('! '))];
+  const copy = [...all('k_', 'go up wings squat jump head clap wave nose hips tilt freeze leg run skip final'), ...all('', 'nextK rematchK')];
+  const run = all('', 'r_go r_wait r_still r_final r_again goNow nextR rematchR');
+  const catchy = [...all('', 's_go s_all s_wrong s_final d_go d_final f_go f_turn f_done f_final f_rub nextS rematchS'), ...L.f_width, ...'red yellow blue green purple'.split(' ').map(c => L.s_color(L['h_' + c])), ...L.nums.slice(1).map(n => L.s_num(n)),
+    ...'red yellow blue green purple orange pink black rainbow'.split(' ').map(c => L.f_color(L['h_' + c])), ...'kite house star boat crown tree heart cat car fish rocket plane'.split(' ').map(x => L.d_pic(L['o_' + x]))];
+  return {base, jump, dodge, copy, run, catch: catchy};
 }
+const spokenLines = lang => [...new Set(Object.values(spokenPacks(lang)).flat())];

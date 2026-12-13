@@ -123,7 +123,7 @@ function copyLand() {
   if (solo()) { sayKey('k_final', 4); const all = Object.keys(SETS); run.nextSet = all[(all.indexOf(opts.set) + 1) % all.length]; } else say(l => LANG[l].win(LANG[l]['c' + run.podium[0].i]), 4);
 }
 function copyAgain() { if (run.nextSet && solo()) { opts.set = run.nextSet; persist(); paintTexts(); } begin(); copyIntro(); }
-function copyGuide() { const far = players.some(p => p.near); tell(T('k_' + move.id), far && !move.done ? T('back') : ''); }
+function copyGuide() { if (players.some(p => p.near) && !move.done && time - move.at > 3) coachSay('back', {after: 1.5, every: 12}); else tell(T('k_' + move.id)); }
 
 /* ───── Vẽ ───── */
 const copyFace = p => p.hasFace && stream && here(p, 4000) ? p.face : null;

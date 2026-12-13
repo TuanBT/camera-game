@@ -6,31 +6,36 @@ const pick = a => a[Math.floor(Math.random() * a.length)];
 
 /* ───── Lựa chọn và thành tích, lưu trên máy ───── */
 const GAME = document.body.dataset.game, DODGE = GAME === 'dodge', COPY = GAME === 'copy', RUN = GAME === 'run', CATCH = GAME === 'catch', KEY = {jump: 'phi-hanh-gia', dodge: 'phi-cong-nhi', copy: 'lam-theo', run: 'ech-con', catch: 'hai-sao'}[GAME]; // năm game dùng chung file này
-const MOD = DODGE ? {begin: dodgeBegin, intro: dodgeIntro, start: dodgeStart, jump: dodgeJump, play: dodgePlay, stars: dodgeStars, land: dodgeLand, again: dodgeAgain, track: dodgeTrack} // luật riêng, mỗi game một file
+const fork = (a, b) => (...x) => (TRIP() ? a : b)(...x); // Phi công nhí có hai bộ luật: Thám hiểm (trip.js) và bay thẳng (dodge.js)
+const MOD = DODGE ? {begin: fork(tripBegin, dodgeBegin), intro: fork(tripIntro, dodgeIntro), start: dodgeStart, jump: fork(tripJump, dodgeJump), play: fork(tripPlay, dodgePlay), stars: fork(tripStars, dodgeStars), land: fork(tripLand, dodgeLand), again: fork(tripAgain, dodgeAgain), track: fork(tripTrack, dodgeTrack), guide: fork(tripGuide, dodgeGuide)} // luật riêng, mỗi game một file
   : COPY ? {begin: copyBegin, intro: copyIntro, start: copyStart, jump: copyJump, play: copyPlay, stars: copyStars, land: copyLand, again: copyAgain, track: copyTrack, update: copyUpdate, guide: copyGuide}
   : RUN ? {begin: runBegin, intro: runIntro, start: runStart, jump: runJump, play: runPlay, stars: runStars, land: runLand, again: runAgain, update: runUpdate, guide: runGuide}
   : CATCH ? {begin: catchBegin, intro: catchIntro, start: catchNext, jump: p => { if (!stream) p.hd.key = true; }, play: catchPlay, stars: catchStars, land: catchLand, again: catchAgain, track: catchTrack, guide: catchGuide} : null;
 const SUF = {dodge: 'D', copy: 'K', run: 'R', catch: 'S'}[GAME];
 const LENS = {jump: [1, 2, 3, 5], dodge: [1, 2, 3, 5], copy: [10, 20, 30, 50], run: [10, 20, 30, 50, 100], catch: [10, 20, 30, 50, 100]}[GAME]; // độ dài một ván: số lần dài gấp, số phút bay, số động tác, số lần nhảy, số ngôi sao
 const PICTURES = [3, 5, 8, 12]; // độ dài của hai kiểu cầm bút vẽ: số bức tranh
-const opts = {pics: 3, len: CATCH ? 20 : LENS[0], mode: 'solo', n: MOD ? 1 : 2, course: 'sky', set: 'easy', pick: 'all', dest: 4, rule: 'straight', sens: 'vua', lang: 'vi', voice: 'vi', music: true, boost: true, cam: COPY ? 'l' : 'm', out: false};
-const saved = {stars: [0, 0, 0, 0, 0, 0, 0, 0], day: '', jumps: 0};
+const opts = {pics: 3, legs: 3, len: CATCH ? 20 : LENS[0], mode: 'solo', n: MOD ? 1 : 2, course: DODGE ? 'trip' : 'sky', set: 'easy', pick: 'all', dest: 4, rule: 'straight', sens: 'vua', lang: 'vi', voice: 'vi', music: true, boost: true, cam: COPY ? 'l' : 'm', out: false};
+const saved = {stars: [0, 0, 0, 0, 0, 0, 0, 0], day: '', jumps: 0, book: {}}; // book: những thứ đã chụp được trong Thám hiểm
 try { const s = JSON.parse(localStorage.getItem(KEY) || '{}'); Object.assign(opts, s.opts); Object.assign(saved, s.saved); } catch {}
 if (!LENS.includes(opts.len)) opts.len = LENS[0];
+if (DODGE && opts.course === 'trip') opts.n = 1; // Thám hiểm chỉ có bản một người
 opts.n = MOD ? Math.min(opts.n, 2) : 2; // nhiều nhất 2 người: nhận dáng 3, 4 người cùng lúc thì laptop chạy không nổi
 for (const v of LENS) { const b = document.createElement('button'); b.dataset.v = v; if (GAME === 'jump') b.dataset.t = 'len' + v; else b.textContent = v; $('len').append(b); }
 const persist = () => { try { localStorage.setItem(KEY, JSON.stringify({opts, saved})); } catch {} };
 for (const v of PICTURES) { const b = document.createElement('button'); b.dataset.v = b.textContent = v; $('pics').append(b); }
-const NUMERIC = {n: 1, dest: 1, len: 1, pics: 1};
+for (const v of [2, 3, 4]) { // số nơi ghé trong một chuyến Thám hiểm
+  const b = document.createElement('button'); b.dataset.v = b.textContent = v; $('legs').append(b); }
+const NUMERIC = {n: 1, dest: 1, len: 1, pics: 1, legs: 1};
 const opened = () => { let k = 0; while (k < 7 && saved.stars[k]) k++; return k; }; // chặng xa nhất đã mở
 let level = opened();
 
 /* ───── Hai ngôn ngữ: chữ theo opts.lang, giọng theo opts.voice ───── */
 const tr = (lang, key, a) => { const v = LANG[lang][key]; return typeof v === 'function' ? v(...a) : v; };
-const T = (key, ...a) => tr(opts.lang, SUF && LANG[opts.lang][key + SUF] !== undefined ? key + SUF : key, a);
+const own = key => SUF && LANG.vi[key + SUF] !== undefined ? key + SUF : key; // câu riêng của từng game, ví dụ nextD
+const T = (key, ...a) => tr(opts.lang, own(key), a);
 function paintTexts() {
   if (MOD) opts.mode = opts.n === 1 ? 'solo' : 'race';
-  document.documentElement.lang = opts.lang; document.title = T('title'); document.body.dataset.mode = opts.mode; document.body.dataset.cam = opts.cam; document.body.dataset.pick = opts.pick;
+  document.documentElement.lang = opts.lang; document.title = T('title'); document.body.dataset.mode = opts.mode; document.body.dataset.cam = opts.cam; document.body.dataset.pick = opts.pick; document.body.dataset.course = DODGE ? opts.course : '';
   for (const e of document.querySelectorAll('[data-t]')) e.textContent = T(e.dataset.t);
   for (const o of document.querySelectorAll('[data-opt]')) for (const b of o.children) b.setAttribute('aria-pressed', String(opts[o.dataset.opt]) === b.dataset.v);
   for (const b of document.querySelectorAll('[data-toggle]')) b.setAttribute('aria-pressed', opts[b.dataset.toggle]);
@@ -38,7 +43,8 @@ function paintTexts() {
   $('camsize').textContent = 'Camera: ' + T(opts.cam); $('camout').textContent = T(outWin ? 'dock' : 'undock');
   if (!$('start').disabled) $('start').textContent = T('start');
   if (errKey) $('error').textContent = T(errKey);
-  paintMap(); if (state === 'end') paintEnd();
+  paintMap(); if (DODGE) paintBook(); if (state === 'end') paintEnd();
+  setTimeout(() => loadVoice(opts.voice), 60);
 }
 let errKey = '', outWin = null;
 function fail(key) { errKey = key; $('error').hidden = !key; if (key) $('error').textContent = T(key); }
@@ -83,6 +89,9 @@ const sfx = {
   oops: () => tone(392, A(), .4, 'triangle', .22, 196),
   tap: k => tone(560 * 2 ** (k / 12), A(), .09, 'sine', .2),
   beep: hi => tone(hi ? 1047 : 523, A(), hi ? .5 : .18, 'square', .07),
+  snap: () => { hiss(A(), .05, .5, 5200, 3000); hiss(A() + .1, .09, .42, 3600, 1500); },
+  whoosh: () => hiss(A(), .58, .42, 260, 3200),
+  boing: () => { tone(180, A(), .34, 'sine', .42, 620); tone(260, A() + .04, .3, 'triangle', .12, 880); },
   warn: () => { tone(880, A(), .12, 'square', .06); tone(880, A() + .16, .12, 'square', .06); },
   thunder: () => hiss(A(), .58, .5, 220, 60),
   win: () => [523, 659, 784, 1047, 784, 1047, 1319].forEach((f, i) => tone(f, A() + i * .13, .38, 'triangle', .24)),
@@ -90,39 +99,40 @@ const sfx = {
 // "Twinkle, Twinkle, Little Star" (dân ca). 0 = ngân thêm một phách
 const A1 = [60, 60, 67, 67, 69, 69, 67, 0, 65, 65, 64, 64, 62, 62, 60, 0], B1 = [67, 67, 65, 65, 64, 64, 62, 0], TUNE = [...A1, ...B1, ...B1, ...A1];
 function note(at, d) { const m = TUNE[noteI % TUNE.length], hold = !TUNE[(noteI + 1) % TUNE.length]; noteI++; if (!m || !opts.music) return; const f = 440 * 2 ** ((m - 69) / 12); tone(f * 2, at, d * (hold ? 1.8 : .9), 'triangle', .05); tone(f / 2, at, d * .9, 'sine', .07); }
-function drum(at) { tone(150, at, .2, 'sine', .6, 48); hiss(at, .07, .16, 1800, 900); }
 setInterval(() => {
   if (!ac || document.hidden || state === 'home') { nextNote = 0; return; }
-  if (beat.on) { // tiếng trống và nhạc đi đúng theo nhịp phải nhảy
-    nextNote = 0;
-    for (let b; (b = beat.t0 + beat.sched * beat.P) < clock() + .35; beat.sched++) { const w = ac.currentTime + b - clock(); if (w < ac.currentTime) continue; drum(w); const k = beat.P > 1.3 ? 4 : 2; for (let i = 0; i < k; i++) note(w + i * beat.P / k, beat.P / k); }
-    return;
-  }
   if (nextNote < ac.currentTime) nextNote = ac.currentTime + .05;
   while (nextNote < ac.currentTime + .5) { const d = state === 'play' ? .34 : .46; note(nextNote, d); nextNote += d; }
 }, 120);
 
-/* Giọng đọc: MP3 tạo sẵn bằng voice.mjs và nhúng trong file, lúc chơi không gọi dịch vụ nào */
-const clips = {vi: {}, en: {}};
-let talk = null; // câu đang nói
-setTimeout(async () => {
-  const e = $('voices'), src = e.dataset.src, all = JSON.parse(src ? await (await fetch(src)).text() : e.textContent), dec = new OfflineAudioContext(1, 1, 24000); e.remove();
-  for (const lang of opts.voice === 'en' ? ['en', 'vi'] : ['vi', 'en']) for (const [text, b64] of Object.entries(all[lang])) {
-    dec.decodeAudioData(Uint8Array.from(atob(b64), c => c.charCodeAt(0)).buffer).then(buf => {
-      const d = buf.getChannelData(0); let a = 0, z = d.length - 1, top = 0; // bỏ khoảng lặng hai đầu để câu ngắn vang lên ngay
-      for (const v of d) top = Math.max(top, Math.abs(v));
-      while (a < z && Math.abs(d[a]) < top * .03) a++; while (z > a && Math.abs(d[z]) < top * .02) z--;
-      const from = Math.max(0, a / 24000 - .03); clips[lang][text] = {buf, from, dur: Math.min(buf.duration, z / 24000 + .12) - from, vol: .8 / (top || 1)};
-    }).catch(err => console.error('Không đọc được giọng', lang, text, err));
+/* Giọng đọc: MP3 tạo sẵn bằng voice.mjs, lúc chơi không gọi dịch vụ nào. Chỉ nạp thứ tiếng đang chọn; đổi tiếng thì mới nạp thêm.
+   Bản web tải hai gói nhỏ (câu dùng chung và câu của game này), bản offline có sẵn cả hai thứ tiếng trong file */
+const clips = {vi: {}, en: {}}, voiceGot = new Set();
+let talk = null, voiceBox = null; // câu đang nói; giọng nhúng sẵn trong file
+function addClips(lang, pack) {
+  const dec = new OfflineAudioContext(1, 1, 24000);
+  for (const [text, b64] of Object.entries(pack)) dec.decodeAudioData(Uint8Array.from(atob(b64), c => c.charCodeAt(0)).buffer).then(buf => {
+    const d = buf.getChannelData(0); let a = 0, z = d.length - 1, top = 0; // bỏ khoảng lặng hai đầu để câu ngắn vang lên ngay
+    for (const v of d) top = Math.max(top, Math.abs(v));
+    while (a < z && Math.abs(d[a]) < top * .03) a++; while (z > a && Math.abs(d[z]) < top * .02) z--;
+    const from = Math.max(0, a / 24000 - .03); clips[lang][text] = {buf, from, dur: Math.min(buf.duration, z / 24000 + .12) - from, vol: .8 / (top || 1)};
+  }).catch(err => console.error('Không đọc được giọng', lang, text, err));
+}
+function loadVoice(lang) {
+  if (lang === 'off') return; const e = $('voices'), src = e.dataset.src;
+  for (const u of src ? JSON.parse(src)[lang] : [lang]) {
+    if (voiceGot.has(u)) continue; voiceGot.add(u);
+    if (!src) { if (!voiceBox) { voiceBox = JSON.parse(e.textContent); e.textContent = ''; } addClips(lang, voiceBox[lang]); delete voiceBox[lang]; continue; }
+    fetch(u).then(r => { if (!r.ok) throw new Error(u + ' ' + r.status); return r.json(); }).then(pack => addClips(lang, pack)).catch(err => { voiceGot.delete(u); console.error(err); }); // rớt mạng thì lần bấm nút sau tải lại
   }
-}, 60);
+}
 const talking = () => !!talk && ac.currentTime < talk.end;
 function hush() { if (!talk) return; talk.v.gain.setTargetAtTime(0, ac.currentTime, .012); talk.src.stop(ac.currentTime + .07); talk = null; }
 // rank cao thì được cắt lời câu đang nói; câu ít quan trọng sẽ nhường
 // spare: câu nói thay khi câu này chưa có giọng đọc
 function say(fn, rank = 1, spare = '') {
   const lang = opts.voice; if (lang === 'off' || !ac || (talking() && rank < talk.rank)) return false;
-  const text = fn(lang), c = clips[lang][text] || (spare && clips[lang][tr(lang, spare, [])]); if (!c) { console.warn('Thiếu giọng đọc', lang, text); return false; }
+  const text = fn(lang), c = clips[lang][text] || clips[lang][STAND_IN[text]] || (spare && clips[lang][tr(lang, spare, [])]); if (!c) { console.warn('Thiếu giọng đọc', lang, text); return false; }
   hush();
   const src = ac.createBufferSource(), v = ac.createGain(); src.buffer = c.buf; v.gain.value = c.vol; src.connect(v).connect(master); src.start(0, c.from, c.dur);
   talk = {src, v, rank, end: ac.currentTime + c.dur}; return true;
@@ -131,6 +141,12 @@ let owed = 0; // đếm số: bé nhảy nhanh hơn giọng đọc thì nói tr�
 function countOut() { if (owed && !talking()) { const n = owed; owed = 0; say(() => String(n), 1); } }
 function sayNumber(n) { owed = 0; say(() => String(n), 3); } // mốc chục thì luôn được đọc
 const sayKey = (key, rank, ...a) => say(l => tr(l, key, a), rank);
+/* Lời nhắc: bé chưa đọc được chữ nên câu nào hiện lên cũng được đọc, kèm hình bạn ếch làm mẫu. Câu phải đứng yên một lúc mới đọc, để khỏi lắp bắp khi máy nhận dáng chập chờn */
+const coach = {key: '', since: 0, said: {}};
+function coachSay(key, {pose = '', args = [], every = 9, after = .9, sub = ''} = {}) {
+  tell(T(key, ...args), sub, pose); if (coach.key !== key) { coach.key = key; coach.since = time; }
+  if (time - coach.since > after && !(time - coach.said[key] < every) && !talking() && sayKey(own(key), 1, ...args)) coach.said[key] = time;
+}
 
 /* ───── Nhận ra cú nhảy ───── */
 const SENS = { // tính theo bề rộng vai: nâng người bao nhiêu thì tính là một cái nhảy
@@ -259,7 +275,7 @@ function popOut() {
 }
 function dockIn() { const w = outWin; outWin = null; document.body.classList.remove('out'); if (w && !w.closed) { w.cam.srcObject = null; w.close(); } paintTexts(); }
 async function startCam() {
-  const b = $('start'); if (opts.out && !outWin) popOut(); fail(''); b.disabled = true; b.textContent = T('loading'); initAudio();
+  const b = $('start'); if (opts.out && !outWin) popOut(); fail(''); b.disabled = true; b.textContent = T('loading'); initAudio(); loadVoice(opts.voice);
   let err = '';
   try {
     if (!navigator.mediaDevices) throw Object.assign(new Error(), {key: 'eBrowser'});
@@ -284,25 +300,28 @@ async function startCam() {
 }
 
 /* ───── Luật chơi ───── */
-const LEVELS = [ // mỗi đoạn: [kiểu chơi, số bước, nhịp tính bằng giây]
-  [['free', 10]], [['beat', 12, 1.7]], [['light', 14]], [['turbo', 20]], [['dodge', 12]],
-  [['beat', 5, 1.8], ['beat', 8, 1], ['beat', 5, 1.8], ['beat', 10, .85]], [['light', 8], ['dodge', 5], ['light', 8]],
-  [['beat', 6, 1.5], ['dodge', 5], ['light', 8], ['turbo', 14]],
+const LEVELS = [ // mỗi đoạn: [kiểu chơi, số bước, nhanh chậm]; ride: mây hoặc hành tinh nhỏ bay tới trên đầu thì nhảy lên, trúng thì lên hẳn chỗ đó
+  [['free', 10]], [['ride', 22, 1.7]], [['light', 14]], [['turbo', 20]], [['dodge', 12]],
+  [['ride', 15, 1.8], ['ride', 24, 1], ['ride', 15, 1.8], ['ride', 24, .85]], [['light', 8], ['dodge', 5], ['light', 8]],
+  [['ride', 18, 1.5], ['dodge', 5], ['light', 8], ['turbo', 14]],
 ];
 const RACE_GOAL = {4: 20, 5: 30, 7: 40};
 const plan = () => { const L = LEVELS[level] || []; return L.length > 1 ? Array(opts.len).fill(L).flat() : L.map(([k, n, P]) => [k, n * opts.len, P]); }; // chơi dài hơn: chặng nhiều đoạn thì lặp lại các đoạn, chặng một kiểu thì thêm bước
 const praise = n => n % 10 ? pick(T('onBeat').slice(1)) : n + '!'; // cứ mười cái thì hiện số cho bé thấy mình đã đi xa tới đâu
 const away = () => !!stream && !run.firstAt && players.every(p => !here(p, 1800)); // cả nhà ra khỏi khung hình thì ván chơi đứng đợi
 const run = {plan: [], k0: 0, k1: 1, goal: 10, seg: 0, segFrom: 0, good: 0, bad: 0, heat: 0, jumps: 0, rank: 0, firstAt: 0, stars: 0, leader: -1, leadSay: 0, near: false};
-const beat = {on: false, P: 1.7, t0: 0, sched: 0}, light = {on: false, col: 'green', until: 0, from: 0, storm: -1}, rocks = [];
+const ride = {on: false, P: 1.7, at: 0, side: 1, n: 0, old: [], hot: false}, light = {on: false, col: 'green', until: 0, from: 0, storm: -1}, rocks = [];
 let state = 'home', stateAt = 0, time = 0, scroll = 0, camAlt = 0, soloX = .5, side = 0, room = 1, wipe = null, flash = 0, lastJump = 0, nagAt = 0, shown = '', count = 0;
 const bits = [], words = [];
 const solo = () => opts.mode === 'solo', seg = () => run.plan[run.seg], kind = () => state !== 'play' || MOD ? '' : solo() ? (seg() || [''])[0] : opts.rule === 'lights' ? 'light' : 'race';
-function setState(s) { state = s; stateAt = lastJump = nagAt = time; document.body.dataset.state = s; tell(''); if (s !== 'play') { beat.on = light.on = false; rocks.length = owed = 0; } }
-function tell(a, b = '') { const k = a + '|' + b; if (k === shown) return; shown = k; const e = $('bubble'); e.children[0].textContent = a; e.children[1].textContent = b; e.classList.toggle('off', !a); }
+function setState(s) { state = s; stateAt = lastJump = nagAt = time; document.body.dataset.state = s; tell(''); coach.said = {}; if (s !== 'play') { ride.on = light.on = false; ride.old = []; rocks.length = owed = 0; } }
+function tell(a, b = '', pose = '') { const k = a + '|' + b + '|' + pose; if (k === shown) return; shown = k; const e = $('bubble'); $('tell1').textContent = a; $('tell2').textContent = b; demo.play = a ? pose : ''; e.classList.toggle('posed', !!demo.play); e.classList.toggle('off', !a); }
+const demo = {play: '', end: ''}; // động tác bạn ếch đang làm mẫu cạnh câu chữ, và trên bảng kết quả
+function demoDraw() { for (const [id, k] of [['demo', demo.play], ['demoEnd', state === 'end' ? demo.end : '']]) { const c = $(id); if (c.hidden = !k) continue; const keep = g; g = c.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, c.width, c.height); at(110, 212, .56, () => suit({c: '#2fb457', d: '#1a7a3a'}, null, POSES[k](time), time)); g = keep; } }
 function shout(s) { const e = $('big'); e.textContent = s; e.classList.remove('pop'); void e.offsetWidth; if (s) e.classList.add('pop'); }
 const word = (p, s, c = '#fff') => words.push({x: shipX(p), y: shipY(p) - 250 * shipS(), s, c, t: 0});
-function begin(n) { // bày đường bay mới
+function begin(n, same = false) { // bày đường bay mới
+  if (!same) seed = 1 + Math.floor(Math.random() * 900); // mỗi ván một phong cảnh: mây, sao, núi, đồ trang trí đổi chỗ
   if (n) seat(n); else rewind();
   Object.assign(run, {seg: 0, segFrom: 0, good: 0, bad: 0, heat: 0, jumps: 0, rank: 0, firstAt: 0, stars: 0, leader: -1, leadSay: 0, near: false});
   if (MOD) MOD.begin(); else if (solo()) Object.assign(run, {k0: level, k1: Math.min(8, level + 1), plan: plan(), goal: level > 7 ? 1 : plan().reduce((a, s) => a + s[1], 0)});
@@ -313,13 +332,19 @@ function goHome() {
   if (stream) { const s = stream; stream = null; for (const t of s.getTracks()) { t.onended = null; t.stop(); } video.srcObject = null; }
   document.body.classList.remove('live'); if (outWin) dockIn(); hush(); wipe = null; level = Math.min(level, opened()); begin(solo() ? 1 : opts.n); for (const p of players) p.wins = 0; setState('home'); paintMap();
 }
-function intro() { setState('intro'); const [a, b] = T('l' + level); tell(T('stage', level + 1) + ': ' + a, b); say(l => tr(l, 'stage', [level + 1]) + '. ' + LANG[l]['l' + level].join('. '), 4); }
+function intro() { setState('intro'); const [a, b] = T('l' + level); tell(T('stage', level + 1) + ': ' + a, b, 'jump'); say(l => tr(l, 'stage', [level + 1]) + '. ' + LANG[l]['l' + level].join('. '), 4); }
 function enterSeg() {
-  const [k, , P] = seg(); beat.on = light.on = false;
-  if (k === 'beat') { if (run.seg) sayKey(P < 1.2 ? 'fast' : 'slow', 3); Object.assign(beat, {on: true, P, t0: clock() + .9, sched: 0}); }
+  const [k, , P] = seg(); ride.on = light.on = false;
+  if (k === 'ride') { if (run.seg) sayKey(P < 1.2 ? 'fast' : 'slow', 3); Object.assign(ride, {on: true, P}); nextRide(.3); }
   if (k === 'light') lights('green', 5);
   if (k === 'turbo' && run.seg) { sayKey('turbo', 3); word(players[0], T('turbo'), '#ffc21f'); }
   if (k === 'dodge') { light.next = time + .4; if (run.seg) sayKey('watchRock', 3); }
+}
+const rise = () => run.k0 > 2 ? 3 : 2; // lên mấy bước: tên lửa cao hơn máy bay nên hành tinh phải ở xa hơn
+function nextRide(wait) { ride.at = time + wait; ride.side = -ride.side; ride.n++; ride.hot = false; }
+function rideU(t) { // chỗ của đám mây so với máy bay: 0 là ngay trên đầu, ±1 là ngoài mép. Trôi vào, đậu lại một lát, trôi qua, rồi quay lại
+  const a = ride.P * .42, b = ride.P * .95, c = a + b + a, q = Math.max(0, t - ride.at), s = ride.side * (Math.floor(q / c) & 1 ? -1 : 1), f = q % c, e = x => x * x * (3 - 2 * x);
+  return f < a ? s * (1 - e(f / a)) : f < a + b ? 0 : -s * e((f - a - b) / a);
 }
 function lights(col, sec) { Object.assign(light, {on: true, col, from: time, until: time + sec}); if (col === 'red') { sayKey('stopNow', 3); sfx.oops(); } else if (time - stateAt > 1 && col === 'green') { sayKey('goNow', 3); sfx.beep(1); } }
 function takeoff() { setState('play'); shout(T('go')); sfx.beep(1); sayKey('go', 3); setTimeout(() => shout(''), 700); if (MOD) MOD.start(); else if (solo()) enterSeg(); else if (opts.rule === 'lights') lights('green', 6); }
@@ -340,10 +365,10 @@ function soloJump(p) {
   const c = $('count'); c.textContent = run.jumps; c.classList.remove('pop'); void c.offsetWidth; c.classList.add('pop');
   if (k === 'light' && light.col === 'red' && time - light.from > .7) { run.bad++; p.wob = 1; sfx.oops(); word(p, T('oops'), '#ff8f86'); return; }
   if (k === 'dodge') { sfx.jump(2); p.push = .8; p.dodgeAt = time; return; } // rocksPlay lo phần né: có đá là qua luôn
-  if (k === 'beat') {
-    const now = clock() - beat.t0, off = now - Math.round(now / beat.P) * beat.P - (stream ? .12 : 0), on = Math.abs(off) < Math.max(.2, beat.P * .21);
-    if (on) { run.good++; sfx.great(); word(p, pick(T('onBeat')), '#ffe27a'); cheer(p, 8); if (run.good % 4 === 0) say(l => pick(LANG[l].onBeat), 1); } else run.bad++;
-    climb(p, 1, on ? 1.4 : .8); sfx.jump(on ? 3 : 0);
+  if (k === 'ride') {
+    const on = Math.min(Math.abs(rideU(time)), stream ? Math.abs(rideU(time - .16)) : 9) < .4; ride.old.push({n: ride.n, u: rideU(time), alt: p.alt + rise(), at: time, won: on});
+    if (on) { run.good++; climb(p, rise(), 1.4); sfx.boing(); sfx.star(run.good); word(p, pick(T('onBeat')), '#ffe27a'); cheer(p, 10); if (run.good % 4 === 0) say(l => pick(LANG[l].onBeat), 1); } else { run.bad++; climb(p, 1, .8); sfx.jump(0); }
+    nextRide(.12);
   } else if (k === 'turbo') { const fast = gap < .95; fast ? run.good++ : run.bad++; run.heat = Math.min(1, run.heat + (fast ? .3 : .1)); climb(p, 1, 1 + run.heat); sfx.jump(Math.round(run.heat * 8)); }
   else { gap < 1.6 || k === 'light' || run.jumps === 1 ? run.good++ : run.bad++; climb(p, 1); sfx.jump(run.jumps % 6); if (k === 'free') { owed = run.jumps; if (owed % 10 === 0) sayNumber(owed); else countOut(); } }
 }
@@ -372,9 +397,11 @@ function land() { // cắt sang cảnh đã hạ cánh
   bits.length = words.length = 0; paintEnd();
 }
 function rewindKeepPlace() { const pl = players.map(p => p.place); rewind(); players.forEach((p, i) => { p.place = pl[i]; }); }
+const onward = () => TRIP() ? 'x_next' : !solo() || pencil() ? 'rematch' : !MOD && run.past === 7 ? 'again' : 'next'; // câu mời chơi tiếp, vừa hiện vừa đọc
 function paintEnd() {
-  const waited = time - stateAt > (solo() ? 4 : 6);
-  if (solo() && DODGE) { stars($('stars'), run.stars); $('endTitle').textContent = T('arrived', placeIn(opts.lang, run.k1)); $('endHint').textContent = waited ? T('next') : T('result', ...run.res); }
+  const waited = time - stateAt > (solo() ? 4 : 6); demo.end = waited ? 'jump' : '';
+  if (TRIP()) { const n = trip.shots.filter(s => s.isNew).length; stars($('stars'), -1); $('endTitle').textContent = T('x_done'); $('endHint').textContent = waited ? T('x_next') : T('x_res', n, ALBUM.filter(id => !unseen(id)).length, ALBUM.length); }
+  else if (solo() && DODGE) { stars($('stars'), run.stars); $('endTitle').textContent = T('arrived', placeIn(opts.lang, run.k1)); $('endHint').textContent = waited ? T('next') : T('result', ...run.res); }
   else if (solo() && MOD) { stars($('stars'), run.stars); $('endTitle').textContent = T(pencil() ? 'doneP' : 'done'); $('endHint').textContent = waited ? T(pencil() ? 'rematch' : 'next') : T(pencil() ? 'resultP' : 'result', ...run.res); }
   else if (FREE()) { stars($('stars'), -1); $('endTitle').textContent = T('doneF'); $('endHint').textContent = T(waited ? 'rematch' : 'rest'); }
   else if (solo()) {
@@ -388,19 +415,19 @@ function guide() {
   const now = performance.now();
   if (state === 'find') {
     const got = players.filter(p => here(p, 700)).length;
-    if (got < players.length) tell(solo() ? T('comeHere') : T('missing', players.length - got), time - stateAt > 5 ? T('closer') : ''); // đứng xa quá thì máy không nhận ra, nhất là bé
-    else if (players.some(p => p.near)) tell(T('back'));
-    else { tell(T('still')); if (players.every(p => p.since && now - p.since > 1300)) { setState('ready'); for (const p of players) p.ready = false; sayKey(solo() ? 'jumpStart' : 'allJump', 3); } }
+    if (got < players.length) time - stateAt > 6 && Math.floor(time / 8) % 2 ? coachSay('closer') : solo() ? coachSay('comeHere') : coachSay('missing', {args: [players.length - got]}); // đứng xa quá thì máy không nhận ra, nhất là bé
+    else if (players.some(p => p.near)) coachSay('back');
+    else { coachSay('still', {after: 2.2}); if (players.every(p => p.since && now - p.since > 1300)) { setState('ready'); for (const p of players) p.ready = false; sayKey(solo() ? 'jumpStart' : 'allJump', 3); } }
   } else if (state === 'ready') {
-    if (stream && players.some(p => !here(p, 2500))) setState('find'); else tell(T(solo() ? 'jumpStart' : 'allJump'));
+    if (stream && players.some(p => !here(p, 2500))) setState('find'); else coachSay(solo() ? 'jumpStart' : 'allJump', {pose: 'jump', after: 5});
   } else if (state === 'play') {
     const gone = players.find(p => !here(p, 1800) && !p.place), wait = light.on && light.col === 'red';
     if (gone) { tell(solo() ? T('where') : T('whereRace', T('c' + gone.i))); if (time - nagAt > 6) { nagAt = time; solo() ? sayKey('where', 2) : say(l => tr(l, 'whereRace', [LANG[l]['c' + gone.i]]), 2); } }
-    else if (DODGE) { const idle = players.find(p => !p.place && time - p.moved > 4 && p.hitAt > p.moved); tell(idle ? T(idle.near ? 'back' : 'lean') : ''); if (idle && time - nagAt > 8) { nagAt = time; sayKey('lean', 1); } }
     else if (MOD && MOD.guide) MOD.guide();
-    else if (time - lastJump > 5 && !wait && kind() !== 'dodge') { tell(T(players.some(p => p.near) ? 'back' : 'up')); if (time - nagAt > 5) { nagAt = time; sayKey('up', 2); } }
+    else if (time - lastJump > 5 && !wait && kind() !== 'dodge') coachSay(players.some(p => p.near) ? 'back' : 'up', {pose: 'jump', every: 6, after: 0});
     else tell('');
   } else if (state === 'end' && time - stateAt > (solo() ? 4 : 6) && !run.asked) { run.asked = true; if (!MOD && solo() && level > 7) level = 0; paintEnd(); }
+  if (state === 'end' && run.asked) { const k = own(onward()); if (time - stateAt < 60 && !talking() && !(time - coach.said[k] < 14) && sayKey(k, 1)) coach.said[k] = time; }
   if (state !== 'end') run.asked = false;
 }
 function update(dt) {
@@ -467,13 +494,15 @@ function resize() { const d = Math.min(devicePixelRatio || 1, 2); cv.width = inn
 addEventListener('resize', resize); resize();
 //{{DODGE}}
 //{{COPY}}
+//{{LANDS}}
+//{{TRIP}}
 //{{POND}}
 //{{RUN}}
 //{{CATCH}}
 //{{DRAW}}
 //{{PAINT}}
 const STEP = () => DODGE ? 100 : solo() ? 150 : 92;
-const base = () => COPY ? 606 : DODGE ? lerp(606, 545, clamp(camAlt / 2, 0, 1)) : solo() ? lerp(606, 530, clamp(camAlt / 2, 0, 1)) : lerp(606, 400, clamp(camAlt / 3, 0, 1));
+const base = () => COPY ? 606 : TRIP() && state === 'end' ? 522 : DODGE ? lerp(606, 545, clamp(camAlt / 2, 0, 1)) : solo() ? lerp(606, 530, clamp(camAlt / 2, 0, 1)) : lerp(606, 400, clamp(camAlt / 3, 0, 1));
 const free = () => view.w * room, mid = () => free() / 2 + 45 * (DODGE && !solo() && state !== 'home' ? 1 : Math.min(1, (1 - room) * 4)); // bề rộng còn trống và tâm của nó
 const laneW = () => COPY ? Math.min((copyWide() - (state === 'home' ? 0 : 96)) / players.length, 250) : DODGE ? Math.min((free() - 96) / players.length, solo() ? 700 : state === 'play' ? 420 : 300) : Math.min(view.w * (players.length > 3 ? .205 : .235), room > .995 ? 1e9 : (free() - 96) / players.length);
 const shipS = () => COPY ? copyS() : RUN ? frogs() * .62 : CATCH && inPlay() ? .5 : DODGE ? Math.min(solo() ? .68 : .6, laneW() * (solo() || state === 'home' ? .0023 : .0019)) : solo() ? .92 : Math.min([1, .95, .82, .68, .56][players.length] * clamp(view.w / 1150, .5, 1), room > .995 ? 9 : laneW() * .0032) * (1 - side * .2);
@@ -523,7 +552,7 @@ function draw() {
   const W = view.w, H = view.h, u = uAt(camAlt), b = base(), st = STEP();
   g.setTransform(view.s, 0, 0, view.s, 0, 0);
   if (state === 'home' && solo() && !MOD) return homeSky(W, H);
-  if (RUN) runScene(W, H);
+  if (RUN) runScene(W, H); else if (TRIP()) tripScene(W, H);
   else {
   scroll = camAlt * st + (b - 606) + run.k0 * 2600;
   const rush = clamp(run.heat + (solo() ? 0 : .12 * (state === 'play')), 0, 1), rows = sky(u, scroll, W, H, time, rush);
@@ -540,34 +569,39 @@ function draw() {
   }
   if (state === 'end' && pencil()) galleryDraw(W);
   for (const r of rocks) drawRock(r, W);
-  if (beat.on && state === 'play') beatRing();
   if (COPY) copyDraw(); else if (CATCH && inPlay()) catchDraw(W); else for (const p of [...players].sort((a, b) => a.disp - b.disp)) ship(p);
   }
   for (const q of bits) { g.globalAlpha = clamp(1.6 - Math.max(0, q.t), 0, 1); if (q.star) star(q.x, q.y, q.r, q.c, q.t * 3); else el(q.x, q.y, q.r * (q.g ? 1 : 1 + q.t), q.r * (q.g ? 1 : 1 + q.t), q.c); } g.globalAlpha = 1;
   if (light.on) storm(W, H, u);
   for (const w of words) { g.globalAlpha = clamp((1.2 - w.t) * 3, 0, 1); text(w.s, clamp(w.x, 170, free() - 170), w.y, (RUN && !solo() ? 30 : 50) * Math.min(1, .5 + w.t * 5), w.c); } g.globalAlpha = 1;
-  if (state === 'play' || state === 'intro' || state === 'count') rail();
+  if (state === 'play' || state === 'intro' || state === 'count') TRIP() ? tripRail() : rail();
   if (flash > 0) { g.globalAlpha = flash * .35; g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); g.globalAlpha = 1; }
   if (wipe) { const R = Math.hypot(W, H) / 1.8, f = wipe.t; g.fillStyle = GROUND[run.k1] || '#fff'; g.beginPath(); if (f < .5) g.arc(W / 2, H * .4, R * f * 2, 0, TAU); else { g.rect(0, 0, W, H); g.arc(W / 2, H * .5, R * (f - .5) * 2, 0, TAU, true); } g.fill(); }
 }
 function text(s, x, y, size, c, edge = '#141a45') { g.font = `800 ${size}px 'Baloo 2',sans-serif`; g.textAlign = 'center'; g.lineJoin = 'round'; g.lineWidth = size * .24; g.strokeStyle = edge; g.strokeText(s, x, y); g.fillStyle = c; g.fillText(s, x, y); }
-function track1(W, b, st) { // sao trên đường bay, và các bậc mây ở chặng leo mây
+function track1(W, b, st) { // sao trên đường bay, và mây hoặc hành tinh nhỏ để nhảy lên
+  rideDraw(W, b, st, false); rideDraw(W, b, st, true);
   const p = players[0], n0 = Math.max(1, Math.floor(camAlt) - 2);
   for (let n = n0; n <= Math.min(run.goal, camAlt + 5); n++) {
     const y = b - (n - camAlt) * st;
-    if (level === 1 && n < run.goal) puff(shipX(p), y + 22, 1.15);
-  }
-  for (let n = n0; n <= Math.min(run.goal, camAlt + 5); n++) {
-    const y = b - (n - camAlt) * st;
-    if (n > p.disp + .3) { if (n < run.goal) star(shipX(p), y - (level === 1 ? 62 : 108), 19 + Math.sin(time * 4 + n) * 2, '#ffd23f', Math.sin(time * 2 + n) * .2); }
+    if (n > p.disp + .3) { if (n < run.goal) star(shipX(p), y - (ride.on ? 42 : 108), 19 + Math.sin(time * 4 + n) * 2, '#ffd23f', Math.sin(time * 2 + n) * .2); }
   }
   const got = Math.floor(p.disp + .3); if (got > (run.got || 0) && got < run.goal && state === 'play') sfx.star(got); run.got = got;
 }
-function beatRing() {
-  const now = clock() - beat.t0, f = ((now / beat.P) % 1 + 1) % 1, p = players[0], x = shipX(p), y = shipY(p) - 108 * shipS(), hot = Math.min(f, 1 - f) * beat.P < .16;
-  g.lineWidth = 9; g.strokeStyle = hot ? '#ffd23f' : '#ffffffb0'; g.beginPath(); g.arc(x, y, 152, 0, TAU); g.stroke();
-  g.globalAlpha = .25 + f * .7; g.lineWidth = 13; g.strokeStyle = '#ffd23f'; g.beginPath(); g.arc(x, y, 152 + (1 - f) * 190, 0, TAU); g.stroke(); g.globalAlpha = 1;
-  const up = hot ? -26 : 0; for (const s of [-1, 1]) at(x + s * Math.min(270, mid() - 125), y + up, 1.1, () => { el(0, 24, 46, 15, '#8c2a20'); g.fillStyle = '#d9402f'; g.fillRect(-46, -18, 92, 42); el(0, -18, 46, 15, '#fff0cf'); line('#ffc21f', 5, -46, 22, -20, -6); line('#ffc21f', 5, -20, -6, 4, 35); line('#ffc21f', 5, 4, 35, 26, -5); line('#ffc21f', 5, 26, -5, 46, 22); });
+const PEBBLE = [['#ff9fce', '#d96aa0'], ['#8fe3b4', '#4fb07c'], ['#ffc07a', '#d98a3c'], ['#9fc6ff', '#5f8ed9'], ['#c9a6ff', '#9069d6']];
+function perch(n, x, y, space, t) { // chỗ đậu: đám mây, ngoài vũ trụ thì là hành tinh nhỏ. y là mặt trên
+  if (!space) { puff(x, y + 34, 1.5, '#d6ecfb'); puff(x, y + 27, 1.5); at(x, y + 14, 1.05, () => smile(1)); return; }
+  const [a, b] = PEBBLE[n % 5]; el(x, y + 62, 64, 64, b); el(x - 6, y + 56, 56, 56, a); el(x - 30, y + 34, 11, 8, b); el(x + 34, y + 72, 9, 7, b); el(x + 22, y + 26, 6, 5, b); at(x, y + 62, 1.15, () => smile(1)); if (n % 3 === 1) { g.strokeStyle = '#ffe9a8'; g.lineWidth = 8; g.beginPath(); g.ellipse(x, y + 62, 96, 20, -.16, -.2, Math.PI + .2); g.stroke(); }
+}
+function rideDraw(W, b, st, front) {
+  const p = players[0], x0 = shipX(p), space = run.k0 > 2, reach = Math.max(x0, free() - x0) + 190, Y = alt => b - (alt - camAlt) * st + 8;
+  if (!front) { // chỗ vừa rời: nhảy trúng thì máy bay đậu lên đó, nhảy hụt thì nó trôi đi
+    for (const o of ride.old) { const q = time - o.at, sit = o.won && o === ride.old.at(-1), squash = o.won ? Math.max(0, 1 - Math.abs(q - .42) * 4) * 22 : 0; if (o.won && !sit) o.drop = (o.drop || 0) + 4; const x = o.won ? x0 : x0 + (o.u + (o.u < 0 ? -1 : 1) * q * 1.4) * reach; if (Math.abs(x - x0) < reach * 1.1) perch(o.n, x, Y(o.alt) + squash + (o.drop || 0), space, time); }
+    while (ride.old.length > 3) ride.old.shift(); return;
+  }
+  if (!ride.on || time < ride.at || p.alt + 1 > run.goal) return; const u = rideU(time), hot = Math.abs(u) < .4, y = Y(Math.min(run.goal, p.alt + rise())) + Math.sin(time * 3) * 5, x = x0 + u * reach;
+  if (hot && !ride.hot) sfx.tap(7); ride.hot = hot; if (hot) { g.globalAlpha = .45; el(x, y + (space ? 62 : 22), space ? 86 : 124, space ? 86 : 74, '#5dff8a'); g.globalAlpha = 1; } perch(ride.n, x, y, space, time);
+  if (hot) { const w = Math.sin(time * 16) * 7; for (const s of [-1, 1]) for (const [k, c] of [[19, '#141a45'], [11, '#5dff8a']]) { const ax = x0 + s * 118, ay = shipY(p) - 120 + w; line(c, k, ax - 24, ay + 22, ax, ay - 4); line(c, k, ax, ay - 4, ax + 24, ay + 22); } } // mũi tên xanh hai bên: nhảy được rồi
 }
 function drawRock(r, W) { // far: đá ló ra ngay ở mép màn hình, dù tàu đang đứng lệch sang một bên
   const p = players[0], x0 = shipX(p), y0 = base() + (camAlt - p.disp) * STEP() - 70, far = (r.side > 0 ? W - x0 : x0) + 50, q = time - r.at, f = rockAt(r);
@@ -597,11 +631,11 @@ function homeSky(W, H) {
   at((m.left + m.width * x / 100) * k + 88, (m.top + m.height * y / 100) * k - 8 + Math.sin(time * 2) * 5, .36, () => (level > 2 ? rocket : plane)(TEAM[0], null, time, .4), .12);
 }
 let prev = performance.now();
-function frame(now) { const dt = clamp((now - prev) / 1000, 0, .05); prev = now; update(dt); guide(); draw(); requestAnimationFrame(frame); }
+function frame(now) { const dt = clamp((now - prev) / 1000, 0, .05); prev = now; update(dt); guide(); draw(); demoDraw(); requestAnimationFrame(frame); }
 
 /* ───── Nút bấm ───── */
 $('start').onclick = startCam;
-$('nocam').onclick = () => { initAudio(); fail(''); begin(solo() ? 1 : opts.n); setState('ready'); sayKey(solo() ? 'jumpStart' : 'allJump', 3); };
+$('nocam').onclick = () => { initAudio(); loadVoice(opts.voice); fail(''); begin(solo() ? 1 : opts.n); setState('ready'); sayKey(solo() ? 'jumpStart' : 'allJump', 3); };
 $('stop').onclick = () => { if (state === 'end' && level > 7) level = 0; goHome(); };
 $('camsize').onclick = () => { opts.cam = {s: 'm', m: 'l', l: 's'}[opts.cam]; persist(); paintTexts(); };
 $('camout').onclick = () => {
@@ -615,9 +649,10 @@ document.addEventListener('click', e => {
   const o = b.closest('[data-opt]');
   if (o) {
     const k = o.dataset.opt, v = NUMERIC[k] ? +b.dataset.v : b.dataset.v; opts[k] = v;
-    if (k === 'lang') { if (opts.voice !== 'off') opts.voice = v; if (state !== 'end') shown = ''; if (state === 'intro') { const [x, y] = T(DODGE ? 'd_' + opts.course : COPY ? 'k_intro' : RUN ? 'r_intro' : CATCH ? introKey() + 'intro' : 'l' + level); tell(MOD ? x : T('stage', level + 1) + ': ' + x, y); } } // đổi chữ thì đổi giọng theo; giọng vẫn chỉnh riêng được
+    if (k === 'lang') { if (opts.voice !== 'off') opts.voice = v; if (state !== 'end') shown = ''; if (state === 'intro') { const [x, y] = T(DODGE ? 'd_' + opts.course : COPY ? 'k_intro' : RUN ? 'r_intro' : CATCH ? introKey() + 'intro' : 'l' + level); tell(MOD ? x : T('stage', level + 1) + ': ' + x, y, DODGE ? 'tilt' : MOD ? '' : 'jump'); } } // đổi chữ thì đổi giọng theo; giọng vẫn chỉnh riêng được
+    if (DODGE && k === 'course' && v === 'trip') opts.n = 1; if (DODGE && k === 'n' && v > 1 && opts.course === 'trip') opts.course = 'sky';
     if (MOD) opts.mode = opts.n === 1 ? 'solo' : 'race';
-    if (state === 'home' && (k === 'mode' || k === 'n' || k === 'dest' || k === 'course' || k === 'set' || k === 'pick' || k === 'len' || k === 'pics')) begin(solo() ? 1 : opts.n);
+    if (state === 'home' && (k === 'mode' || k === 'n' || k === 'dest' || k === 'course' || k === 'set' || k === 'pick' || k === 'len' || k === 'pics')) begin(solo() ? 1 : opts.n, true);
   }
   if (b.dataset.toggle) opts[b.dataset.toggle] = !opts[b.dataset.toggle];
   if (o || b.dataset.toggle) { persist(); paintTexts(); }
@@ -633,5 +668,6 @@ function onKey(e) {
 { const d = new Date().toDateString(); if (saved.day !== d) { saved.day = d; saved.jumps = 0; } }
 if (document.fonts) document.fonts.load("800 40px 'Baloo 2'", 'Đúng nhịp');
 if (MOD) opts.mode = opts.n === 1 ? 'solo' : 'race';
+if (DODGE) buildBook();
 begin(solo() ? 1 : opts.n); paintTexts(); requestAnimationFrame(frame);
 }

@@ -13,7 +13,7 @@
 <canvas id="scene" aria-hidden="true"></canvas>
 <b id="count">0</b>
 <div id="cam"><video id="video" playsinline muted></video><canvas id="hat"></canvas></div>
-<p id="bubble" class="off" role="status"><b></b><span></span></p>
+<div id="bubble" class="off" role="status"><canvas id="demo" width="220" height="220" hidden></canvas><p><b id="tell1"></b><span id="tell2"></span></p></div>
 <b id="big" aria-hidden="true"></b>
 
 {{HUB}}
@@ -27,7 +27,7 @@
   </div>
   <div class="only-dodge">
     <fieldset><legend data-t="people"></legend><div data-opt="n"><button data-v="1">1</button><button data-v="2">2</button></div></fieldset>
-    <fieldset><legend data-t="course"></legend><div data-opt="course"><button data-v="sky" data-t="cSky"></button><button data-v="storm" data-t="cStorm"></button><button data-v="space" data-t="cSpace"></button></div></fieldset>
+    <fieldset><legend data-t="course"></legend><div data-opt="course"><button data-v="trip" data-t="cTrip"></button><button data-v="sky" data-t="cSky"></button><button data-v="storm" data-t="cStorm"></button><button data-v="space" data-t="cSpace"></button></div></fieldset>
   </div>
   <div class="only-set">
     <fieldset><legend data-t="people"></legend><div data-opt="n"><button data-v="1">1</button><button data-v="2">2</button></div></fieldset>
@@ -38,6 +38,7 @@
     <fieldset><legend data-t="pick"></legend><div data-opt="pick"><button data-v="all" data-t="pAll"></button><button data-v="color" data-t="pColor"></button><button data-v="num" data-t="pNum"></button><button data-v="draw" data-t="pDraw"></button><button data-v="free" data-t="pFree"></button></div></fieldset>
   </div>
   <fieldset class="by-len"><legend data-t="len"></legend><div id="len" data-opt="len"></div></fieldset>
+  <fieldset class="by-legs"><legend data-t="legs"></legend><div id="legs" data-opt="legs"></div></fieldset>
   <fieldset class="by-pics"><legend data-t="pics"></legend><div id="pics" data-opt="pics"></div></fieldset>
   <button id="start" class="go"></button>
   <p id="error" role="alert" hidden></p>
@@ -51,7 +52,9 @@
 </section>
 <div id="map"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path id="route"/></svg></div>
 
-<section id="end"><div id="stars" aria-hidden="true"></div><h2 id="endTitle"></h2><p id="endHint"></p></section>
+<section id="book"><h2 data-t="book"></h2><div id="cards"></div><p id="fact"></p></section>
+
+<section id="end"><canvas id="demoEnd" width="220" height="220" hidden></canvas><div><div id="stars" aria-hidden="true"></div><h2 id="endTitle"></h2><p id="endHint"></p></div></section>
 <nav id="tools"><div class="seg" data-opt="lang"><button data-v="vi">Tiếng Việt</button><button data-v="en">English</button></div><button id="camsize" class="cambtn"></button><button id="camout" class="cambtn"></button><button id="full" data-t="full"></button><button id="stop" data-t="stop"></button></nav>
 
 <script type="text/plain" id="gz-model">{{MODEL}}</script>

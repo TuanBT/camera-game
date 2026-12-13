@@ -17,9 +17,10 @@ function dodgeBegin() {
     rowsAhead.push({d, star: Math.random() < .75 ? open : null, taken: new Set(), items: shut.map(x => ({x, k: pick(c.kinds), s: Math.random() * 6}))});
     d += lerp(5.4, 3.9, f) * c.gap;
   }
-  for (const p of players) Object.assign(p, {px: 0, tx: 0, v: 0, bank: 0, hitAt: -9, hopAt: -9, starAt: -9, hits: 0, got: 0, row: 0, streak: 0, clean: true});
+  for (const p of players) pilotReset(p);
 }
-function dodgeIntro() { setState('intro'); const [a, b] = T('d_' + opts.course); tell(a, b); say(l => LANG[l]['d_' + opts.course].join('. '), 4); }
+const pilotReset = p => Object.assign(p, {px: 0, tx: 0, pv: 0, v: 0, bank: 0, hitAt: -9, hopAt: -9, starAt: -9, hits: 0, got: 0, row: 0, streak: 0, clean: true, trail: null});
+function dodgeIntro() { setState('intro'); const [a, b] = T('d_' + opts.course); tell(a, b, 'tilt'); say(l => LANG[l]['d_' + opts.course].join('. '), 4); }
 function dodgeStart() { for (const p of players) { p.pv = 0; p.moved = time; const s = p.lead; if (s) { s.home = s.f.x; s.bias = s.home - s.foot; } } run.tipAt = time; } // chỗ đang đứng là giữa làn
 /* Lái bằng đầu: đầu lệch khỏi tâm bao nhiêu bề ngang vai. Cỡ người đo rất chậm, để máy đo lại cỡ người thì máy bay không giật theo.
    home: tâm; foot: chỗ đứng, đo ở hông, không thấy hông thì đo ở vai; bias: lúc đứng thẳng, đầu lệch với chỗ đứng bao nhiêu. */
@@ -38,14 +39,19 @@ function steer(p, dt) { // -1 là mép trái, 1 là mép phải
 }
 function dodgeJump(p) { if (time - p.hopAt < HOP + .9 || p.place) return; p.hopAt = time; p.push = 1; sfx.jump(p.i * 2); }
 
+function glide(p, dt) { // lái theo người, hoặc theo phím
+  const [L, R] = KEYS[p.i], key = (held.has(R) ? 1 : 0) - (held.has(L) ? 1 : 0);
+  p.tx = stream && !key ? steer(p, dt) : key; const w = stream && !key ? 12 : 13; p.pv = (p.pv || 0) + (w * w * (p.tx - p.px) - 2 * w * (p.pv || 0)) * dt; p.px = clamp(p.px + p.pv * dt, -1.05, 1.05); // lò xo êm: có đà, không khựng, không lắc
+  if (Math.abs(p.tx) > .3) p.moved = time;
+  p.bank = lerp(p.bank, clamp(p.pv * .11, -.5, .5), 1 - Math.exp(-dt * 10));
+}
+function bonk(p) { p.hitAt = time; p.hits++; p.streak = 0; p.clean = false; p.wob = 1.2; sfx.bump(); word(p, T('bump'), '#ff8f86'); if (time - run.tipAt > 5) { run.tipAt = time; sayKey('careful', 1); } }
+
 function dodgePlay(dt) {
   if (away()) return;
   const ease = k => 1 - Math.exp(-dt * k), top = Math.max(...players.map(p => p.alt)), kid = opts.boost && !solo() ? shortest() : null;
   for (const p of players) {
-    const [L, R] = KEYS[p.i], key = (held.has(R) ? 1 : 0) - (held.has(L) ? 1 : 0);
-    p.tx = stream && !key ? steer(p, dt) : key; const w = stream && !key ? 12 : 13; p.pv = (p.pv || 0) + (w * w * (p.tx - p.px) - 2 * w * (p.pv || 0)) * dt; p.px = clamp(p.px + p.pv * dt, -1.05, 1.05); // lò xo êm: có đà, không khựng, không lắc
-    if (Math.abs(p.tx) > .3) p.moved = time;
-    p.bank = lerp(p.bank, clamp(p.pv * .11, -.5, .5), ease(10));
+    glide(p, dt);
     if (p.place) continue;
     const since = time - p.hitAt, want = since < .5 ? .12 : 1 + (time - p.starAt < 1 ? .4 : 0) + (top - p.alt > 4 ? .12 : 0) + (p === kid ? .05 : 0);
     p.v = lerp(p.v, want, ease(since < .5 ? 14 : 1.9)); p.alt = Math.min(run.goal, p.alt + p.v * CRUISE * dt); if (p.push < .25 && p.v > .5) p.push = .25 + (p.v - 1) * .8;
@@ -53,8 +59,7 @@ function dodgePlay(dt) {
     if (r && Math.abs(r.d - p.alt) < .42) {
       if (r.star !== null && !r.taken.has(p.i) && Math.abs(p.px - r.star) < .62) { r.taken.add(p.i); p.got++; p.starAt = time; p.push = 1; sfx.star(p.got); cheer(p, 8); if (solo()) { $('count').textContent = p.got; } }
       if (!hopF(p) && since > 1.4) for (const it of r.items) if (Math.abs(p.px - it.x) < .52) {
-        p.hitAt = time; p.hits++; p.streak = 0; p.clean = false; p.wob = 1.2; sfx.bump(); word(p, T('bump'), '#ff8f86'); it.bump = time;
-        if (time - run.tipAt > 5) { run.tipAt = time; sayKey('careful', 1); } break;
+        bonk(p); break;
       }
     }
     if (r && p.alt > r.d + .42) { p.row++; if (p.clean && ++p.streak % 5 === 0) { word(p, T('dodged'), '#9dffb9'); cheer(p, 8); if (solo()) say(l => pick(LANG[l].onBeat), 1); } p.clean = true; }
@@ -65,6 +70,7 @@ function dodgePlay(dt) {
   if (opts.course === 'storm' && Math.random() < .004) { flash = 1; sfx.thunder(); }
   if (!solo()) callLeader();
 }
+function dodgeGuide() { const p = players.find(p => !p.place && time - p.moved > 4 && p.hitAt > p.moved); p ? coachSay(p.near ? 'back' : 'lean', {pose: p.near ? '' : 'tilt', every: 8, after: 0}) : tell(''); }
 function dodgeStars() { const h = players[0].hits / opts.len; return h < 3 ? 3 : h < 7 ? 2 : 1; }
 function dodgeLand() {
   const k = run.k1; run.res = [players[0].got, players[0].hits];

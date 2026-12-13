@@ -2,7 +2,8 @@
 // Toàn bộ hình vẽ. Mỗi hàm vẽ vào ngữ cảnh canvas `g` đang dùng.
 let g;
 const TAU = Math.PI * 2, clamp = (v, a, b) => Math.min(b, Math.max(a, v)), lerp = (a, b, t) => a + (b - a) * t;
-const rnd = n => { const s = Math.sin(n * 127.1 + 11.7) * 43758.5453; return s - Math.floor(s); };
+let seed = 0; // đổi theo từng ván trong begin()
+const rnd = n => { const s = Math.sin((n + seed) * 127.1 + 11.7) * 43758.5453; return s - Math.floor(s); };
 const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
 const mix = (a, b, f) => { const x = rgb(a), y = rgb(b); return 'rgb(' + x.map((v, i) => Math.round(lerp(v, y[i], f))) + ')'; };
 const el = (x, y, rx, ry, c, rot = 0) => { g.fillStyle = c; g.beginPath(); g.ellipse(x, y, Math.abs(rx), Math.abs(ry), rot, 0, TAU); g.fill(); };
@@ -137,7 +138,7 @@ function sky(u, s, W, H, t, rush) {
     if (u > 3) { g.globalAlpha = .34 * clamp(u - 3, 0, 1); rows(.05, 420, (j, y) => at(W * rnd(j), y, 1, () => { g.scale(1, .42); const c = ['#ff6fa8', '#4fd0ff', '#b58cff'][((j % 3) + 3) % 3], q = g.createRadialGradient(0, 0, 20, 0, 0, 430); q.addColorStop(0, c); q.addColorStop(1, c + '00'); el(0, 0, 430, 430, q); }, -.4)); }
     g.globalAlpha = night; rows(.12, 26, (j, y) => { const r = 1.3 + rnd(j + 5) * 2.2; el(W * rnd(j * 3 + 1), y, r, r + rush * 26, rnd(j) > .8 ? '#ffe08a' : '#fff'); }); g.globalAlpha = 1;
   }
-  if (u < 2.7) { const y = 130 + (back ? 0 : s * .03); g.globalAlpha = .28 * (1 - night); el(W * .68, y, 92, 92, '#fff3b0'); g.globalAlpha = 1 - night; el(W * .68, y, 60, 60, '#fff3b0'); g.globalAlpha = 1; }
+  if (u < 2.7) { const y = 130 + (back ? 0 : s * .03); g.globalAlpha = .28 * (1 - night); const x = W * (.44 + rnd(777) * .4); el(x, y, 92, 92, '#fff3b0'); g.globalAlpha = 1 - night; el(x, y, 60, 60, '#fff3b0'); g.globalAlpha = 1; }
   if (u > 2.4 && u < 4.4) { // Trái Đất lùi xa dần
     const p = clamp((u - 2.4) / 2, 0, 1), r = lerp(1500, 190, p ** .5), y = lerp(H + 1520, H + 130, p ** .5); el(W / 2, y, r * 1.03, r * 1.03, '#8fd0ff40'); el(W / 2, y, r, r, '#2f8cff');
     g.save(); g.beginPath(); g.arc(W / 2, y, r, 0, TAU); g.clip(); for (let j = 0; j < 7; j++) el(W / 2 + (rnd(j) - .5) * r * 1.5, y - r * (.97 - rnd(j + 5) * .4), r * .2, r * .07, j % 3 ? '#57b947' : '#fff', (rnd(j + 2) - .5)); g.restore();
