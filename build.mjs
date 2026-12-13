@@ -36,7 +36,7 @@ const fillIn = (html, part) => html.replace(/\{\{([A-Z]+)\}\}/g, (_, k) => { if 
 const other = (game, title, about) => ({'data-game="jump"': `data-game="${game}"`, '<title>Phi hành gia nhí</title>': `<title>${title}</title>`, 'Nhảy trước camera để lái máy bay và tên lửa từ sân bay ra vũ trụ. Chơi một mình hoặc đua 2 đến 4 người, tiếng Việt và tiếng Anh.': about});
 const DODGE = other('dodge', 'Phi công nhí', 'Nghiêng người trước camera để lái máy bay né chướng ngại vật. Chơi một mình hoặc đua 2 đến 4 người, tiếng Việt và tiếng Anh.');
 const COPY = other('copy', 'Làm theo phi hành gia', 'Nhìn phi hành gia rồi bắt chước động tác trước camera. Chơi một mình hoặc 2 đến 4 người, tiếng Việt và tiếng Anh.');
-const RUN = other('run', 'Ếch con nhảy ao sen', 'Ếch con tự chạy, bé đứng chờ rồi nhảy đúng lúc trước camera. Chơi một mình hoặc đua 2 đến 4 người, tiếng Việt và tiếng Anh.');
+const RUN = other('run', 'Ếch con nhảy ao sen', 'Ếch con ngồi trên lá sen, bé đứng chờ rồi nhảy đúng lúc trước camera để ếch sang lá kế tiếp. Chơi một mình hoặc đua 2 đến 4 người, tiếng Việt và tiếng Anh.');
 const CATCH = other('catch', 'Hái sao bằng tay', 'Với tay chạm vào những ngôi sao hiện quanh mình trên màn hình, học màu và số bằng tiếng Việt và tiếng Anh. 1 đến 4 người.');
 const modules = {DODGE: 'dodge', COPY: 'copy', POND: 'pond', RUN: 'run', CATCH: 'catch'}; // các phần chèn vào game.js
 const game = js(txt('src/game.js').replace(/\/\/\{\{([A-Z]+)\}\}/g, (_, k) => txt(`src/${modules[k]}.js`)));

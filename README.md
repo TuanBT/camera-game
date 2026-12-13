@@ -33,7 +33,7 @@
 
 **[Frog on the Lotus Pond](https://cameragame.buitientuan.com/ech-con/)** (Vietnamese and English)
 
-- The frog runs by itself: wait for the green strip, then jump once. Jumping non-stop tires the frog out, so the game rewards waiting
+- The frog floats along on a lotus leaf: wait for the green patch of duckweed, then jump once to leap over a sleeping crocodile, a bathing buffalo or a turtle onto the next leaf. Jumping non-stop tires the frog out, so the game rewards waiting
 - Solo with 3 levels, or a race for 2 to 4 players
 
 ## Privacy

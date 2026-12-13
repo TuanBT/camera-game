@@ -1,4 +1,4 @@
-/* Hình vẽ ao sen: trời sáng dần sang tối, núi, nhà sàn, sen, vịt và ếch con. Được build.mjs chèn vào game.js */
+/* Hình vẽ ao sen: trời sáng dần sang tối, núi, nhà sàn, hoa sen, lá sen, vịt và ếch con. Được build.mjs chèn vào game.js */
 let hz = 400, pondX = 0;
 const POND_KEYS = ['top', 'low', 'far', 'near', 'bank', 'water', 'lite', 'sun'];
 const POND_SKY = [ // sáng, trưa, xế chiều, hoàng hôn, chạng vạng, tối
@@ -11,7 +11,7 @@ const POND_SKY = [ // sáng, trưa, xế chiều, hoàng hôn, chạng vạng, t
 ].map(r => r.map(h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16))));
 function pondColors(p) {
   const k = p * (POND_SKY.length - 1), i = Math.min(POND_SKY.length - 2, Math.floor(k)), f = k - i, o = {};
-  POND_KEYS.forEach((n, j) => { o[n] = 'rgb(' + POND_SKY[i][j].map((v, c) => Math.round(lerp(v, POND_SKY[i + 1][j][c], f))) + ')'; });
+  POND_KEYS.forEach((n, j) => { const v = POND_SKY[i][j].map((v, c) => Math.round(lerp(v, POND_SKY[i + 1][j][c], f))); o[n] = 'rgb(' + v + ')'; if (n === 'water') o.deep = 'rgb(' + v.map((q, c) => Math.round(q * [.45, .62, .74][c])) + ')'; });
   return o;
 }
 function tiles(px, gap, fn) { const off = pondX * px, n0 = Math.floor((off - view.w - gap) / gap), n1 = Math.ceil((off + view.w * 1.2 + gap) / gap); for (let i = n0; i <= n1; i++) fn(i, i * gap - off + view.w * .4); }
@@ -39,13 +39,11 @@ function lily(x, y, r, hue = 0) {
   shape(9, a); shape(0, b);
   for (let i = 0; i < 8; i++) { const t = -.6 + i * .72; line(c, 3, x, y, x + Math.cos(t) * rx * .84, y + Math.sin(t) * ry * .84); }
 }
-const FRUIT = [
-  () => { el(0, 0, 25, 24, '#f08a24'); el(-9, -9, 7, 5, '#ffc073', -.6); el(9, -25, 12, 6, '#3b9a4a', -.5); },
-  () => { el(-9, 0, 17, 22, '#e5383b'); el(9, 0, 17, 22, '#e5383b'); el(-12, -8, 5, 7, '#ff8a8a', .3); line('#6b4632', 5, 0, -18, 5, -33); el(14, -30, 11, 6, '#3b9a4a', -.4); },
-  () => { g.fillStyle = '#2f9e4f'; g.beginPath(); g.arc(0, -10, 34, 0, Math.PI); g.fill(); g.fillStyle = '#f5f8d8'; g.beginPath(); g.arc(0, -10, 28, 0, Math.PI); g.fill(); g.fillStyle = '#ee4b55'; g.beginPath(); g.arc(0, -10, 24, 0, Math.PI); g.fill(); for (const [x, y] of [[-12, -3], [0, 4], [12, -3]]) el(x, y, 2.5, 4, '#3a1b1b'); },
-  () => { g.fillStyle = '#ffcf33'; g.beginPath(); g.moveTo(-28, -14); g.quadraticCurveTo(-12, 12, 26, -14); g.lineTo(31, -9); g.quadraticCurveTo(4, 40, -33, -8); g.fill(); line('#7a5523', 6, 27, -14, 30, -20); },
-  () => { g.fillStyle = '#e8304f'; g.beginPath(); g.moveTo(0, 28); g.bezierCurveTo(-36, 4, -28, -22, 0, -15); g.bezierCurveTo(28, -22, 36, 4, 0, 28); g.fill(); for (const [x, y] of [[-12, -4], [2, -3], [13, -3], [-6, 8], [7, 8]]) el(x, y, 2, 3, '#ffe08a'); for (const a of [-.8, 0, .8]) el(a * 13, -18, 10, 5, '#3b9a4a', a); },
-];
+function leaf(k = 0) { // lá sen lớn có vành, đủ rộng cho ếch ngồi; tâm (0, 0), bán kính 84
+  g.globalAlpha = .28; el(0, 13, 94, 23, '#0b3b40'); g.globalAlpha = 1;
+  el(0, 8, 84, 21, '#b5476a'); el(0, 4, 84, 21, '#14684a'); el(0, 0, 84, 21, '#1f8a5c'); el(0, 2, 75, 16.5, '#35a872');
+  g.strokeStyle = '#1f8a5c'; g.lineWidth = 2.6; g.lineCap = 'round'; g.beginPath(); for (let i = 0; i < 9; i++) { const a = .35 + i * TAU / 9 + k; g.moveTo(Math.cos(a) * 8, 2 + Math.sin(a) * 2); g.lineTo(Math.cos(a) * 68, 2 + Math.sin(a) * 14.5); } g.stroke();
+}
 function duckling(x, y, t, dance) {
   const b = Math.sin(t * 3) * 3 - (dance ? Math.abs(Math.sin(t * 7)) * 22 : 0);
   g.save(); g.translate(x, y + b); g.scale(1.08, 1.08);
@@ -53,7 +51,7 @@ function duckling(x, y, t, dance) {
   el(17, -27, 19, 18, '#ffd23f'); el(-3, 1, 15, 9, '#f2b21d', .15 + Math.sin(t * 6) * .12);
   el(38, -23, 10, 5, '#ee7a1c'); el(22, -32, 3.6, 4.4, '#23302b'); el(23.3, -33.5, 1.3, 1.3, '#fff'); el(12, -21, 5, 3.4, '#ff9d7a'); g.restore();
 }
-function drawFrog(x, y, {air = 0, sx = 1, sy = 1, rot = 0, t = 0, wave = 0}) {
+function drawFrog(x, y, {air = 0, sx = 1, sy = 1, rot = 0, t = 0, wave = 0, look = 0}) {
   const A = '#57b947', D = '#3d9a3a', L = '#d9f0a6';
   g.save(); g.translate(x, y); g.rotate(rot); g.scale(sx, sy);
   for (const s of [-1, 1]) {
@@ -71,7 +69,7 @@ function drawFrog(x, y, {air = 0, sx = 1, sy = 1, rot = 0, t = 0, wave = 0}) {
   const blink = t % 3.7 < .13;
   for (const s of [-1, 1]) {
     if (blink) line('#23402d', 5, s * 29 - 13, -119, s * 29, -113, s * 29 + 13, -119);
-    else { el(s * 29, -120, 17, 17, '#fff'); el(s * 29 + 3, -119 - air * 4, 10, 11, '#16352b'); el(s * 29 + 7, -124 - air * 4, 3.6, 3.6, '#fff'); }
+    else { el(s * 29, -120, 17, 17, '#fff'); el(s * 29 + 3 + look * 4, -119 - air * 4, 10, 11, '#16352b'); el(s * 29 + 7 + look * 4, -124 - air * 4, 3.6, 3.6, '#fff'); }
     el(s * 41, -80, 10, 7, '#f79ab0'); el(s * 5, -93, 2, 2, D);
   }
   if (air) { g.fillStyle = '#7c2231'; g.beginPath(); g.arc(0, -83, 20, 0, Math.PI); g.fill(); g.save(); g.clip(); el(0, -62, 13, 9, '#f2788c'); g.restore(); }

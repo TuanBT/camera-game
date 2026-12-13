@@ -73,6 +73,7 @@ const sfx = {
   star: n => { const f = SCALE[n % 8]; tone(f, A(), .2, 'triangle', .2); tone(f * 1.5, A() + .07, .28, 'triangle', .16); },
   great: () => [784, 988, 1319].forEach((f, i) => tone(f, A() + i * .06, .25, 'triangle', .2)),
   bump: () => { tone(170, A(), .3, 'sine', .5, 60); hiss(A(), .2, .3, 500, 150); },
+  splash: () => { hiss(A(), .5, .34, 1500, 260); tone(460, A(), .18, 'sine', .2, 150); },
   oops: () => tone(392, A(), .4, 'triangle', .22, 196),
   beep: hi => tone(hi ? 1047 : 523, A(), hi ? .5 : .18, 'square', .07),
   warn: () => { tone(880, A(), .12, 'square', .06); tone(880, A() + .16, .12, 'square', .06); },
