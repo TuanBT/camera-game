@@ -1,0 +1,11 @@
+.DS_Store
+node_modules/
+offline/
+*.part
+/*.html
+
+# khóa riêng, không bao giờ đưa lên
+env
+.env
+.env.*
+*.key

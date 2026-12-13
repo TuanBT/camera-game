@@ -1,0 +1,53 @@
+// Dùng: node build.mjs
+// Ra hai bản từ cùng một mã nguồn:
+//   offline/  mỗi game một file HTML duy nhất, mở bằng Chrome là chơi, không cần mạng
+//   docs/     bản web cho GitHub Pages; model, wasm và giọng đọc nằm riêng trong docs/assets
+import {readFileSync as rd, writeFileSync, existsSync, mkdirSync, readdirSync, rmSync, copyFileSync} from 'node:fs';
+import {createHash} from 'node:crypto';
+import {gzipSync} from 'node:zlib';
+const at = p => new URL(p, import.meta.url), txt = p => rd(at(p), 'utf8');
+const gz = data => gzipSync(data, {level: 9});
+const js = s => s.replace(/<\/script/gi, '<\\/script').replace(/\/\/# sourceMappingURL.*/g, '');
+const face = (f, range) => `@font-face{font-family:'Baloo 2';font-weight:500 800;font-display:swap;src:url(data:font/woff2;base64,${rd(at('vendor/' + f)).toString('base64')}) format('woff2');unicode-range:${range}}`;
+const fonts = face('baloo2-vietnamese.woff2', 'U+0102-0103,U+0110-0111,U+0128-0129,U+0168-0169,U+01A0-01A1,U+01AF-01B0,U+0300-0301,U+0303-0304,U+0308-0309,U+0323,U+0329,U+1EA0-1EF9,U+20AB')
+  + face('baloo2-latin.woff2', 'U+0000-00FF,U+0131,U+0152-0153,U+2000-206F');
+const BUNDLE = js(txt('vendor/vision_bundle.js'));
+const big = {MODEL: gz(rd(at('vendor/pose_landmarker_lite.task'))), WASM: gz(rd(at('vendor/vision_wasm_internal.wasm')))};
+const icon = `<link rel="icon" href="data:image/svg+xml,${encodeURIComponent(txt('web/icon.svg'))}">`;
+
+function voices() { // câu chưa từng tạo thì dừng; câu đã bỏ cuộc (failed.json) thì chỉ cảnh báo, game vẫn hiện chữ
+  const spokenLines = new Function(txt('src-vutru/lang.js') + '\nreturn spokenLines;')(), all = {};
+  for (const lang of ['vi', 'en']) {
+    const index = JSON.parse(txt(`vendor/voice-${lang}/index.json`)), f = `vendor/voice-${lang}/failed.json`, given = existsSync(at(f)) ? JSON.parse(txt(f)) : []; all[lang] = {};
+    for (const t of spokenLines(lang)) { const b = index[t] && rd(at(`vendor/voice-${lang}/${index[t]}`)); if (!b?.length && given.includes(t)) { console.warn(`CHƯA CÓ GIỌNG ${lang}: ${t}`); continue; } if (!b?.length) throw new Error(`Thiếu giọng đọc ${lang}: ${t}. Chạy: node voice.mjs`); all[lang][t] = b.toString('base64'); }
+  }
+  return Buffer.from(JSON.stringify(all));
+}
+big.VOICES = voices();
+
+for (const d of ['offline', 'docs/assets']) mkdirSync(at(d), {recursive: true});
+for (const f of readdirSync(at('docs/assets'))) rmSync(at('docs/assets/' + f));
+const assets = {}; // tên file có mã băm, để trình duyệt không dùng nhầm bản cũ
+for (const [k, name, ext] of [['MODEL', 'pose-model', 'bin'], ['WASM', 'vision-wasm', 'bin'], ['VOICES', 'voices', 'json']]) {
+  const f = `${name}.${createHash('sha1').update(big[k]).digest('hex').slice(0, 8)}.${ext}`; writeFileSync(at('docs/assets/' + f), big[k]); assets[k] = `data-src="../assets/${f}" data-size="${big[k].length}"`;
+}
+
+const fillIn = (html, part) => html.replace(/\{\{([A-Z]+)\}\}/g, (_, k) => { if (!(k in part)) throw new Error('Thiếu phần ' + k); return part[k]; });
+const DODGE = {'data-game="jump"': 'data-game="dodge"', '<title>Phi hành gia nhí</title>': '<title>Phi công nhí</title>',
+  'Nhảy trước camera để lái máy bay và tên lửa từ sân bay ra vũ trụ. Chơi một mình hoặc đua 2 đến 4 người, tiếng Việt và tiếng Anh.': 'Nghiêng người trước camera để lái máy bay né chướng ngại vật. Chơi một mình hoặc đua 2 đến 4 người, tiếng Việt và tiếng Anh.'};
+for (const [dir, file, slug, swap] of [['src', 'Ech con nhay.html', 'ech-con'], ['src-vutru', 'Phi hanh gia nhi.html', 'phi-hanh-gia'], ['src-vutru', 'Phi cong nhi.html', 'phi-cong-nhi', DODGE]]) {
+  const part = {BUNDLE, ICON: icon, LOADER: gz(rd(at('vendor/vision_wasm_internal.js'))).toString('base64'), GAME: js(txt(dir + '/game.js').replace('//{{DODGE}}', () => txt('src-vutru/dodge.js')))};
+  for (const k of ['lang', 'art']) if (existsSync(at(`${dir}/${k}.js`))) part[k.toUpperCase()] = js(txt(`${dir}/${k}.js`));
+  if (existsSync(at(dir + '/worker.js'))) part.WORKER = gz(BUNDLE + '\n' + txt(dir + '/worker.js')).toString('base64');
+  let shell = txt(dir + '/index.html');
+  for (const [a, b] of Object.entries(swap || {})) { if (!shell.includes(a)) throw new Error('Không thấy: ' + a); shell = shell.replace(a, b); }
+  const page = shell.replace('/*{{CSS}}*/', () => fonts + txt(dir + '/style.css'));
+  const offline = fillIn(page, {...part, HUB: '', MODEL: big.MODEL.toString('base64'), WASM: big.WASM.toString('base64'), VOICES: big.VOICES.toString()});
+  const web = fillIn(page.replace('connect-src data: blob:', "connect-src 'self' data: blob:").replace(/>\{\{(MODEL|WASM|VOICES)\}\}</g, (_, k) => ` ${assets[k]}><`), {...part, HUB: '<a class="hub" href="../" data-t="hub">Tất cả trò chơi</a>'});
+  writeFileSync(at('offline/' + file), offline); mkdirSync(at('docs/' + slug), {recursive: true}); writeFileSync(at(`docs/${slug}/index.html`), web);
+  console.log(`${file}: offline ${(offline.length / 1e6).toFixed(1)} MB, web ${(web.length / 1e6).toFixed(2)} MB`);
+}
+writeFileSync(at('docs/index.html'), fillIn(txt('web/index.html').replace('/*{{FONTS}}*/', () => fonts), {ICON: icon}));
+for (const f of readdirSync(at('web/shots'))) { mkdirSync(at('docs/shots'), {recursive: true}); copyFileSync(at('web/shots/' + f), at('docs/shots/' + f)); }
+writeFileSync(at('docs/.nojekyll'), '');
+console.log('docs/assets:', readdirSync(at('docs/assets')).join(', '));

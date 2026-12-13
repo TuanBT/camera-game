@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Camera Game</title>
+<meta name="description" content="Trò chơi điều khiển bằng camera cho bé: nhảy và nghiêng người trước laptop để lái máy bay, tên lửa và chú ếch. Chơi một mình hoặc cả nhà cùng đua.">
+<meta property="og:title" content="Camera Game"><meta property="og:description" content="Nhảy trước camera để lái máy bay, tên lửa và chú ếch."><meta property="og:image" content="https://tuanbt.github.io/camera-game/shots/race.jpg"><meta property="og:type" content="website">
+{{ICON}}
+<style>/*{{FONTS}}*/
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100vh;font:500 18px/1.5 'Baloo 2',system-ui,sans-serif;color:#fff;background:#2440a6 linear-gradient(#090d36,#2440a6 46%,#3f9fe8 84%,#a5e0fb) no-repeat}
+main,header{width:min(1180px,100% - 36px);margin:auto}
+header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:14px 30px;padding:38px 0 26px}
+h1{margin:0;font-size:clamp(44px,7vw,76px);font-weight:800;line-height:1}
+header p{margin:8px 0 0;font-size:clamp(19px,2.2vw,24px);font-weight:600;line-height:1.3}
+.seg{display:flex;gap:4px;padding:5px;border-radius:22px;background:#fff}
+.seg button{min-height:44px;padding:0 17px;border:0;border-radius:17px;background:none;color:#141a45;font:700 17px 'Baloo 2',system-ui,sans-serif;cursor:pointer}
+.seg button[aria-pressed=true]{background:#2447d8;color:#fff}
+.games{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px}
+.games a{display:flex;flex-direction:column;border-radius:32px;overflow:hidden;background:#fff;color:#141a45;text-decoration:none;box-shadow:0 10px 0 #070a2a66;transition:transform .2s}
+.games a:hover{transform:translateY(-5px)}a:focus-visible,button:focus-visible{outline:5px solid #ffc21f;outline-offset:3px}
+.games img{display:block;width:100%;aspect-ratio:8/5;height:auto;object-fit:cover}
+.games div{display:flex;flex-direction:column;flex:1;padding:18px 26px 26px}
+h2{margin:0;font-size:clamp(26px,2.5vw,31px);font-weight:800;line-height:1.1}
+.games p{margin:8px 0 18px;line-height:1.42}
+.go{margin-top:auto;align-self:flex-start;padding:11px 38px;border-radius:21px;background:#f0433a;color:#fff;font-size:23px;font-weight:800;box-shadow:0 6px 0 #a8221b}
+.dodge .go{background:#2447d8;box-shadow:0 6px 0 #142a8c}.frog .go{background:#e0337a;box-shadow:0 6px 0 #9c1c50}
+.how{margin:34px 0 0;padding:24px 28px;border-radius:32px;background:#141a45}
+.how h2{font-size:27px}.how ol{margin:10px 0 0;padding-left:24px}.how li{margin:3px 0}.how p{margin:14px 0 0}
+footer{padding:30px 0 34px;text-align:center;color:#141a45;font-weight:600}footer a{color:inherit}
+@media(max-width:860px){.games{grid-template-columns:minmax(0,520px);justify-content:center}}
+@media(prefers-reduced-motion:reduce){.games a{transition:none}}
+</style>
+</head>
+<body>
+<header><div><h1>Camera Game</h1><p data-vi="Nhảy trước camera là chơi được, không cần tay cầm." data-en="Jump in front of the camera to play. No controller needed."></p></div>
+<div class="seg"><button data-l="vi">Tiếng Việt</button><button data-l="en">English</button></div></header>
+<main>
+<div class="games">
+  <a href="phi-hanh-gia/"><img src="shots/race.jpg" alt="" width="1280" height="800"><div><h2 data-vi="Phi hành gia nhí" data-en="Little Astronauts"></h2><p data-vi="Lái máy bay rồi tên lửa qua 8 chặng, từ sân bay ra vũ trụ rồi về Trái Đất. Hoặc 2 đến 4 người đứng cạnh nhau và đua lên Mặt Trăng." data-en="Fly a plane, then a rocket, through 8 stages from the airport into space and back to Earth. Or line up 2 to 4 players and race to the Moon."></p><span class="go" data-vi="Chơi" data-en="Play"></span></div></a>
+  <a href="phi-cong-nhi/" class="dodge"><img src="shots/dodge.jpg" alt="" width="1280" height="800"><div><h2 data-vi="Phi công nhí" data-en="Little Pilots"></h2><p data-vi="Nghiêng người sang trái, sang phải để né chim, mây giông và thiên thạch. 1 đến 4 người, ai va trúng thì bay chậm lại." data-en="Lean left and right to dodge birds, storm clouds and asteroids. For 1 to 4 players. A bump slows you down."></p><span class="go" data-vi="Chơi" data-en="Play"></span></div></a>
+  <a href="ech-con/" class="frog"><img src="shots/frog.jpg" alt="" width="1280" height="800"><div><h2 data-vi="Ếch con nhảy ao sen" data-en="Frog on the Lotus Pond"></h2><p data-vi="Bé nhảy một cái, ếch con nhảy sang lá sen kế tiếp. Không có thua, hợp với bé nhỏ tập đếm." data-en="Each jump takes the frog to the next lily pad. You can't lose, so it suits little ones learning to count. In Vietnamese only."></p><span class="go" data-vi="Chơi" data-en="Play"></span></div></a>
+</div>
+<section class="how"><h2 data-vi="Cách chơi" data-en="How to play"></h2>
+<ol><li data-vi="Mở bằng Chrome trên laptop hoặc máy tính có camera, rồi cho phép dùng camera." data-en="Open it in Chrome on a laptop or computer with a camera, and allow camera access."></li><li data-vi="Để máy ngang tầm ngực. Một người đứng cách khoảng 2 mét, cả nhà thì 2,5 đến 3 mét." data-en="Put the camera at chest height. Stand about 2 metres away, or 2.5 to 3 metres for a group."></li><li data-vi="Nhảy một cái để bắt đầu." data-en="Jump once to start."></li></ol>
+<p data-vi="Hình từ camera chỉ được xử lý ngay trên máy của bạn, không gửi đi và không lưu lại." data-en="Camera video is processed on your own computer. It is never sent or saved."></p></section>
+</main>
+<footer><a href="https://github.com/TuanBT/camera-game" data-vi="Mã nguồn trên GitHub" data-en="Source code on GitHub"></a></footer>
+<script>
+{
+  const KEYS = ['phi-hanh-gia', 'phi-cong-nhi'], read = k => { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch { return {}; } };
+  const show = l => { document.documentElement.lang = l; for (const e of document.querySelectorAll('[data-vi]')) e.textContent = e.dataset[l]; for (const b of document.querySelectorAll('[data-l]')) b.setAttribute('aria-pressed', b.dataset.l === l); };
+  for (const b of document.querySelectorAll('[data-l]')) b.onclick = () => { const l = b.dataset.l; for (const k of KEYS) { const s = read(k); s.opts = {...s.opts, lang: l, voice: s.opts && s.opts.voice === 'off' ? 'off' : l}; try { localStorage.setItem(k, JSON.stringify(s)); } catch {} } show(l); }; // game dùng chung lựa chọn này
+  show((read(KEYS[0]).opts || {}).lang === 'en' ? 'en' : 'vi');
+}
+</script>
+</body>
+</html>

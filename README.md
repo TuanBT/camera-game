@@ -1,0 +1,56 @@
+<p align="center"><img src="web/icon.svg" width="110" alt="Frog pilot icon"></p>
+
+<h1 align="center">Camera Game</h1>
+
+<p align="center">Jump and lean in front of your laptop camera to play. No controller needed.</p>
+
+<p align="center"><a href="https://tuanbt.github.io/camera-game/"><b>Play now</b></a></p>
+
+<p align="center"><img src="web/shots/race.jpg" width="820" alt="Four planes flown by frogs racing through the sky"></p>
+
+## Games
+
+**[Little Astronauts](https://tuanbt.github.io/camera-game/phi-hanh-gia/)** (Vietnamese and English)
+
+- Solo: 8 stages from the airport into space and back to Earth, each with its own way of jumping (free jumping, drum beat, red light and green light, speed, dodging asteroids)
+- Race: 2 to 4 players side by side in front of one camera, each with their own face in the cockpit
+- Three camera view sizes, or a separate camera window for a second screen
+
+**[Little Pilots](https://tuanbt.github.io/camera-game/phi-cong-nhi/)** (Vietnamese and English)
+
+- Lean or step left and right to steer around birds, storm clouds and asteroids; jump to hop over one
+- 1 to 4 players, each in their own lane with the same obstacles. A bump slows you down, a star speeds you up
+
+**[Frog on the Lotus Pond](https://tuanbt.github.io/camera-game/ech-con/)** (Vietnamese)
+
+- One jump, one lily pad. Nobody loses, and the game counts along
+
+## Privacy
+
+Pose tracking runs in the browser with MediaPipe. Camera video is never sent or saved: each game page has a content security policy that blocks requests to other sites.
+
+## Requirements
+
+Chrome on a computer with a camera. Other browsers are untested.
+
+## Build
+
+```sh
+node build.mjs   # writes docs/ (website) and offline/ (one self-contained HTML file per game)
+node voice.mjs   # only after changing spoken lines in src-vutru/lang.js; needs edge-tts and a network connection
+```
+
+| Folder | Contents |
+|---|---|
+| `src/` | Frog on the Lotus Pond |
+| `src-vutru/` | Little Astronauts and Little Pilots: `lang.js` texts, `art.js` drawings, `worker.js` pose tracking, `game.js` shared engine and jumping rules, `dodge.js` steering rules |
+| `web/` | Landing page |
+| `vendor/` | MediaPipe, pose model, font and voice clips |
+| `docs/` | Built website, served by GitHub Pages |
+
+## Third-party parts
+
+- [MediaPipe Tasks Vision](https://github.com/google-ai-edge/mediapipe) and the Pose Landmarker model, Apache 2.0 (`vendor/LICENSE-mediapipe`)
+- [Baloo 2](https://github.com/EkType/Baloo2) font, SIL Open Font License 1.1 (`vendor/LICENSE-baloo2.txt`)
+- Voice clips made with [edge-tts](https://github.com/rany2/edge-tts), Microsoft voices Hoài My and Ana
+- Music: "Twinkle, Twinkle, Little Star" and "Frère Jacques", both traditional

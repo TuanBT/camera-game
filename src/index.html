@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval' blob:; style-src 'unsafe-inline'; font-src data:; img-src data: blob:; media-src blob: mediastream:; connect-src data: blob:; worker-src blob:">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ếch con nhảy ao sen</title>
+<meta name="description" content="Bé nhảy trước camera, ếch con nhảy theo trên ao sen và đếm cùng bé.">
+{{ICON}}
+<style>/*{{CSS}}*/</style>
+</head>
+<body data-state="home">
+<canvas id="scene" aria-hidden="true"></canvas>
+
+<div id="score"><b id="count">0</b><i><s id="bar"></s></i></div>
+<p id="bubble" role="status"></p>
+
+<div id="cam"><video id="video" playsinline muted></video><canvas id="hat"></canvas></div>
+
+{{HUB}}
+<section id="home">
+  <h1>Ếch con nhảy ao sen</h1>
+  <p>Bé nhảy trước camera, ếch con nhảy theo.</p>
+  <button id="start" class="big">Bật camera và chơi</button>
+  <p id="error" role="alert" hidden></p>
+  <fieldset><legend>Số lần nhảy</legend><div data-opt="hops">
+    <button data-v="10">10</button><button data-v="20">20</button><button data-v="30">30</button></div></fieldset>
+  <fieldset><legend>Cách nhảy</legend><div data-opt="sens">
+    <button data-v="nhun">Nhún cũng tính</button><button data-v="vua">Nhảy nhẹ</button><button data-v="cao">Nhảy cao</button></div></fieldset>
+  <fieldset><legend>Âm thanh</legend><div>
+    <button data-toggle="music">Nhạc</button><button data-toggle="voice">Giọng đếm</button></div></fieldset>
+  <p class="note">Để máy ngang tầm ngực bé, bé đứng cách khoảng 1,5 đến 2 mét. Hình camera chỉ xử lý trên máy này, không gửi đi đâu. <button id="nocam" class="link">Chơi bằng phím cách</button></p>
+</section>
+
+<section id="end"><h2 id="endTitle"></h2><p id="endHint"></p></section>
+
+<nav id="tools"><button id="full">Toàn màn hình</button><button id="stop">Dừng</button></nav>
+
+<script type="text/plain" id="gz-model">{{MODEL}}</script>
+<script type="text/plain" id="gz-wasm">{{WASM}}</script>
+<script type="text/plain" id="gz-loader">{{LOADER}}</script>
+<script>{{BUNDLE}}</script>
+<script>{{GAME}}</script>
+</body>
+</html>
