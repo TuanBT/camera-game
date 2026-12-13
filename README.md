@@ -30,8 +30,10 @@ Every game lets you choose how long a round lasts, for example 10 to 100 stars, 
 
 **[Star Catcher](https://cameragame.buitientuan.com/hai-sao/)** (Vietnamese and English)
 
-- Stars pop up around you in the camera picture; reach out and touch them. Catch them all, by colour, or by number
-- Solo, or 2 to 4 players, each catching stars ringed in their own colour
+- Five ways to play in one game. In the first three, stars pop up around you in the camera picture and you reach out to catch them: all of them, by colour, or by number
+- Join the stars: your hand holds a pencil; touch the numbered stars in order and they turn into a kite, a house, a cat, a rocket and more (12 pictures, easy ones first)
+- Free drawing: hand up to draw, hand down to change colour, jump once when the picture is finished. Your pictures hang on a line at the end; they are never saved or sent anywhere
+- Solo, or 2 to 4 players: each catches their own stars or joins their own picture, and in free drawing everyone shares one sheet
 
 **[Frog on the Lotus Pond](https://cameragame.buitientuan.com/ech-con/)** (Vietnamese and English)
 
@@ -55,7 +57,7 @@ node voice.mjs   # only after changing spoken lines in src/lang.js; needs edge-t
 
 | Folder | Contents |
 |---|---|
-| `src/` | All five games share one engine: `game.js` (camera, players, voice, scenes, and the rules of Little Astronauts), `worker.js` pose tracking, `lang.js` texts, `art.js` and `pond.js` drawings. Each other game has its own rules file: `dodge.js` Little Pilots, `copy.js` Copy the Astronaut, `catch.js` Star Catcher, `run.js` Frog on the Lotus Pond |
+| `src/` | All five games share one engine: `game.js` (camera, players, voice, scenes, and the rules of Little Astronauts), `worker.js` pose tracking, `lang.js` texts, `art.js` and `pond.js` drawings. Each other game has its own rules file: `dodge.js` Little Pilots, `copy.js` Copy the Astronaut, `catch.js` Star Catcher and its two drawing modes in `draw.js`, `run.js` Frog on the Lotus Pond |
 | `web/` | Landing page |
 | `vendor/` | MediaPipe, pose model, font and voice clips |
 | `docs/` | Built website, served by GitHub Pages |

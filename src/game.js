@@ -9,16 +9,18 @@ const GAME = document.body.dataset.game, DODGE = GAME === 'dodge', COPY = GAME =
 const MOD = DODGE ? {begin: dodgeBegin, intro: dodgeIntro, start: dodgeStart, jump: dodgeJump, play: dodgePlay, stars: dodgeStars, land: dodgeLand, again: dodgeAgain} // luật riêng, mỗi game một file
   : COPY ? {begin: copyBegin, intro: copyIntro, start: copyStart, jump: copyJump, play: copyPlay, stars: copyStars, land: copyLand, again: copyAgain, track: copyTrack, update: copyUpdate, guide: copyGuide}
   : RUN ? {begin: runBegin, intro: runIntro, start: runStart, jump: runJump, play: runPlay, stars: runStars, land: runLand, again: runAgain, update: runUpdate, guide: runGuide}
-  : CATCH ? {begin: catchBegin, intro: catchIntro, start: catchNext, jump: p => { if (!stream) p.hd.key = true; }, play: catchPlay, stars: catchStars, land: catchLand, again: catchAgain, track: catchTrack, guide: catchGuide} : null;
+  : CATCH ? {begin: catchBegin, intro: catchIntro, start: catchNext, jump: p => { p.hd.jump = time; if (!stream) p.hd.key = true; }, play: catchPlay, stars: catchStars, land: catchLand, again: catchAgain, track: catchTrack, guide: catchGuide} : null;
 const SUF = {dodge: 'D', copy: 'K', run: 'R', catch: 'S'}[GAME];
 const LENS = {jump: [1, 2, 3, 5], dodge: [1, 2, 3, 5], copy: [10, 20, 30, 50], run: [10, 20, 30, 50, 100], catch: [10, 20, 30, 50, 100]}[GAME]; // độ dài một ván: số lần dài gấp, số phút bay, số động tác, số lần nhảy, số ngôi sao
-const opts = {len: CATCH ? 20 : LENS[0], mode: 'solo', n: MOD ? 1 : 3, course: 'sky', set: 'easy', pick: 'all', dest: 4, rule: 'straight', sens: 'vua', lang: 'vi', voice: 'vi', music: true, boost: true, cam: COPY ? 'l' : 'm', out: false};
+const PICTURES = [3, 5, 8, 12]; // độ dài của hai kiểu cầm bút vẽ: số bức tranh
+const opts = {pics: 3, len: CATCH ? 20 : LENS[0], mode: 'solo', n: MOD ? 1 : 3, course: 'sky', set: 'easy', pick: 'all', dest: 4, rule: 'straight', sens: 'vua', lang: 'vi', voice: 'vi', music: true, boost: true, cam: COPY ? 'l' : 'm', out: false};
 const saved = {stars: [0, 0, 0, 0, 0, 0, 0, 0], day: '', jumps: 0};
 try { const s = JSON.parse(localStorage.getItem(KEY) || '{}'); Object.assign(opts, s.opts); Object.assign(saved, s.saved); } catch {}
 if (!LENS.includes(opts.len)) opts.len = LENS[0];
 for (const v of LENS) { const b = document.createElement('button'); b.dataset.v = v; if (GAME === 'jump') b.dataset.t = 'len' + v; else b.textContent = v; $('len').append(b); }
 const persist = () => { try { localStorage.setItem(KEY, JSON.stringify({opts, saved})); } catch {} };
-const NUMERIC = {n: 1, dest: 1, len: 1};
+for (const v of PICTURES) { const b = document.createElement('button'); b.dataset.v = b.textContent = v; $('pics').append(b); }
+const NUMERIC = {n: 1, dest: 1, len: 1, pics: 1};
 const opened = () => { let k = 0; while (k < 7 && saved.stars[k]) k++; return k; }; // chặng xa nhất đã mở
 let level = opened();
 
@@ -27,11 +29,11 @@ const tr = (lang, key, a) => { const v = LANG[lang][key]; return typeof v === 'f
 const T = (key, ...a) => tr(opts.lang, SUF && LANG[opts.lang][key + SUF] !== undefined ? key + SUF : key, a);
 function paintTexts() {
   if (MOD) opts.mode = opts.n === 1 ? 'solo' : 'race';
-  document.documentElement.lang = opts.lang; document.title = T('title'); document.body.dataset.mode = opts.mode; document.body.dataset.cam = opts.cam;
+  document.documentElement.lang = opts.lang; document.title = T('title'); document.body.dataset.mode = opts.mode; document.body.dataset.cam = opts.cam; document.body.dataset.pick = opts.pick;
   for (const e of document.querySelectorAll('[data-t]')) e.textContent = T(e.dataset.t);
   for (const o of document.querySelectorAll('[data-opt]')) for (const b of o.children) b.setAttribute('aria-pressed', String(opts[o.dataset.opt]) === b.dataset.v);
   for (const b of document.querySelectorAll('[data-toggle]')) b.setAttribute('aria-pressed', opts[b.dataset.toggle]);
-  $('note').textContent = T(opts.mode === 'solo' ? 'noteSolo' : 'noteRace'); $('nocam').textContent = T(opts.mode === 'solo' ? 'keysSolo' : 'keysRace');
+  $('note').textContent = T(opts.mode === 'solo' ? 'noteSolo' : FREE() ? 'noteF' : pencil() ? 'noteD' : 'noteRace'); $('nocam').textContent = T(opts.mode === 'solo' ? 'keysSolo' : 'keysRace');
   $('camsize').textContent = 'Camera: ' + T(opts.cam); $('camout').textContent = T(outWin ? 'dock' : 'undock');
   if (!$('start').disabled) $('start').textContent = T('start');
   if (errKey) $('error').textContent = T(errKey);
@@ -115,9 +117,10 @@ setTimeout(async () => {
 const talking = () => !!talk && ac.currentTime < talk.end;
 function hush() { if (!talk) return; talk.v.gain.setTargetAtTime(0, ac.currentTime, .012); talk.src.stop(ac.currentTime + .07); talk = null; }
 // rank cao thì được cắt lời câu đang nói; câu ít quan trọng sẽ nhường
-function say(fn, rank = 1) {
+// spare: câu nói thay khi câu này chưa có giọng đọc
+function say(fn, rank = 1, spare = '') {
   const lang = opts.voice; if (lang === 'off' || !ac || (talking() && rank < talk.rank)) return false;
-  const text = fn(lang), c = clips[lang][text]; if (!c) { console.warn('Thiếu giọng đọc', lang, text); return false; }
+  const text = fn(lang), c = clips[lang][text] || (spare && clips[lang][tr(lang, spare, [])]); if (!c) { console.warn('Thiếu giọng đọc', lang, text); return false; }
   hush();
   const src = ac.createBufferSource(), v = ac.createGain(); src.buffer = c.buf; v.gain.value = c.vol; src.connect(v).connect(master); src.start(0, c.from, c.dur);
   talk = {src, v, rank, end: ac.currentTime + c.dur}; return true;
@@ -362,7 +365,8 @@ function rewindKeepPlace() { const pl = players.map(p => p.place); rewind(); pla
 function paintEnd() {
   const waited = time - stateAt > (solo() ? 4 : 6);
   if (solo() && DODGE) { stars($('stars'), run.stars); $('endTitle').textContent = T('arrived', placeIn(opts.lang, run.k1)); $('endHint').textContent = waited ? T('next') : T('result', ...run.res); }
-  else if (solo() && MOD) { stars($('stars'), run.stars); $('endTitle').textContent = T('done'); $('endHint').textContent = waited ? T('next') : T('result', ...run.res); }
+  else if (solo() && MOD) { stars($('stars'), run.stars); $('endTitle').textContent = T(pencil() ? 'doneP' : 'done'); $('endHint').textContent = waited ? T(pencil() ? 'rematch' : 'next') : T(pencil() ? 'resultP' : 'result', ...run.res); }
+  else if (FREE()) { stars($('stars'), -1); $('endTitle').textContent = T('doneF'); $('endHint').textContent = T(waited ? 'rematch' : 'rest'); }
   else if (solo()) {
     stars($('stars'), run.stars); $('endTitle').textContent = run.past === 7 ? T('home') : T('arrived', placeIn(opts.lang, run.past + 1));
     $('endHint').textContent = waited ? T(run.past === 7 ? 'again' : 'next') : T('today', saved.jumps) + ' ' + T(run.past === 3 ? 'water' : 'rest');
@@ -458,6 +462,7 @@ addEventListener('resize', resize); resize();
 //{{POND}}
 //{{RUN}}
 //{{CATCH}}
+//{{DRAW}}
 const STEP = () => DODGE ? 100 : solo() ? 150 : 92;
 const base = () => COPY ? 606 : DODGE ? lerp(606, 545, clamp(camAlt / 2, 0, 1)) : solo() ? lerp(606, 530, clamp(camAlt / 2, 0, 1)) : lerp(606, 400, clamp(camAlt / 3, 0, 1));
 const free = () => view.w * room, mid = () => free() / 2 + 45 * (DODGE && !solo() && state !== 'home' ? 1 : Math.min(1, (1 - room) * 4)); // bề rộng còn trống và tâm của nó
@@ -524,6 +529,7 @@ function draw() {
     if (solo()) COPY || flag(mid() + 130, 606, players[0].c, time);
     else for (const p of players) { const h = podiumH(p), x = shipX(p), w = Math.min(230, laneW() * .82); box(x - w / 2, 606 - h, w, h + 40, 14, p.c); box(x - w / 2, 606 - h, w, 14, 7, '#ffffff66'); if (h > 40) text(String(p.place), x, 606 - h / 2 + 24, Math.min(60, w * .4), '#fff', p.d); for (let i = 0; i < Math.min(6, p.wins); i++) cup(x + (i - (Math.min(6, p.wins) - 1) / 2) * 34, 682, 1); }
   }
+  if (state === 'end' && pencil()) galleryDraw(W);
   for (const r of rocks) drawRock(r, W);
   if (beat.on && state === 'play') beatRing();
   if (COPY) copyDraw(); else if (CATCH && inPlay()) catchDraw(W); else for (const p of [...players].sort((a, b) => a.disp - b.disp)) ship(p);
@@ -601,9 +607,9 @@ document.addEventListener('click', e => {
   const o = b.closest('[data-opt]');
   if (o) {
     const k = o.dataset.opt, v = NUMERIC[k] ? +b.dataset.v : b.dataset.v; opts[k] = v;
-    if (k === 'lang') { if (opts.voice !== 'off') opts.voice = v; if (state !== 'end') shown = ''; if (state === 'intro') { const [x, y] = T(DODGE ? 'd_' + opts.course : COPY ? 'k_intro' : RUN ? 'r_intro' : CATCH ? 's_intro' : 'l' + level); tell(MOD ? x : T('stage', level + 1) + ': ' + x, y); } } // đổi chữ thì đổi giọng theo; giọng vẫn chỉnh riêng được
+    if (k === 'lang') { if (opts.voice !== 'off') opts.voice = v; if (state !== 'end') shown = ''; if (state === 'intro') { const [x, y] = T(DODGE ? 'd_' + opts.course : COPY ? 'k_intro' : RUN ? 'r_intro' : CATCH ? introKey() + 'intro' : 'l' + level); tell(MOD ? x : T('stage', level + 1) + ': ' + x, y); } } // đổi chữ thì đổi giọng theo; giọng vẫn chỉnh riêng được
     if (MOD) opts.mode = opts.n === 1 ? 'solo' : 'race';
-    if (state === 'home' && (k === 'mode' || k === 'n' || k === 'dest' || k === 'course' || k === 'set' || k === 'pick' || k === 'len')) begin(solo() ? 1 : opts.n);
+    if (state === 'home' && (k === 'mode' || k === 'n' || k === 'dest' || k === 'course' || k === 'set' || k === 'pick' || k === 'len' || k === 'pics')) begin(solo() ? 1 : opts.n);
   }
   if (b.dataset.toggle) opts[b.dataset.toggle] = !opts[b.dataset.toggle];
   if (o || b.dataset.toggle) { persist(); paintTexts(); }

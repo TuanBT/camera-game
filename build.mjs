@@ -38,7 +38,7 @@ const DODGE = other('dodge', 'Phi công nhí', 'Nghiêng người trước camer
 const COPY = other('copy', 'Làm theo phi hành gia', 'Nhìn phi hành gia rồi bắt chước động tác trước camera. Chơi một mình hoặc 2 đến 4 người, tiếng Việt và tiếng Anh.');
 const RUN = other('run', 'Ếch con nhảy ao sen', 'Ếch con ngồi trên lá sen, bé đứng chờ rồi nhảy đúng lúc trước camera để ếch sang lá kế tiếp. Chơi một mình hoặc đua 2 đến 4 người, tiếng Việt và tiếng Anh.');
 const CATCH = other('catch', 'Hái sao bằng tay', 'Với tay chạm vào những ngôi sao hiện quanh mình trên màn hình, học màu và số bằng tiếng Việt và tiếng Anh. 1 đến 4 người.');
-const modules = {DODGE: 'dodge', COPY: 'copy', POND: 'pond', RUN: 'run', CATCH: 'catch'}; // các phần chèn vào game.js
+const modules = {DODGE: 'dodge', COPY: 'copy', POND: 'pond', RUN: 'run', CATCH: 'catch', DRAW: 'draw'}; // các phần chèn vào game.js
 const game = js(txt('src/game.js').replace(/\/\/\{\{([A-Z]+)\}\}/g, (_, k) => txt(`src/${modules[k]}.js`)));
 const part = {ICON: icon, GAME: game, LANG: js(txt('src/lang.js')), ART: js(txt('src/art.js')), LOADER: gz(rd(at('vendor/vision_wasm_internal.js'))).toString('base64'), WORKER: gz(BUNDLE + '\n' + txt('src/worker.js')).toString('base64')};
 for (const [file, slug, swap] of [['Phi hanh gia nhi.html', 'phi-hanh-gia'], ['Phi cong nhi.html', 'phi-cong-nhi', DODGE], ['Lam theo phi hanh gia.html', 'lam-theo', COPY], ['Ech con nhay.html', 'ech-con', RUN], ['Hai sao bang tay.html', 'hai-sao', CATCH]]) {
