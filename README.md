@@ -15,30 +15,30 @@ Every game lets you choose how long a round lasts, for example 10 to 100 stars, 
 **[Little Astronauts](https://cameragame.buitientuan.com/phi-hanh-gia/)** (Vietnamese and English)
 
 - Solo: 8 stages from the airport into space and back to Earth, each with its own way of jumping (free jumping, drum beat, red light and green light, speed, dodging asteroids)
-- Race: 2 to 4 players side by side in front of one camera, each with their own face in the cockpit
+- Race: 2 players side by side in front of one camera, each with their own face in the cockpit
 - Three camera view sizes, or a separate camera window for a second screen
 
 **[Little Pilots](https://cameragame.buitientuan.com/phi-cong-nhi/)** (Vietnamese and English)
 
 - Lean or step left and right to steer around birds, storm clouds and asteroids; jump to hop over one
-- 1 to 4 players, each in their own lane with the same obstacles. A bump slows you down, a star speeds you up
+- 1 or 2 players, each in their own lane with the same obstacles. A bump slows you down, a star speeds you up
 
 **[Copy the Astronaut](https://cameragame.buitientuan.com/lam-theo/)** (Vietnamese and English)
 
 - A frog astronaut shows a move and everyone copies it: hands up, airplane arms, crouch, jump, clap, touch your nose, stand on one leg and more (13 moves, 3 levels)
-- Solo, or 2 to 4 players: the first to copy gets 2 points, the others get 1. Each player's astronaut mirrors their real movements
+- Solo, or 2 players: the first to copy gets 2 points, the other gets 1. Each player's astronaut mirrors their real movements
 
 **[Star Catcher](https://cameragame.buitientuan.com/hai-sao/)** (Vietnamese and English)
 
 - Five ways to play in one game. In the first three, stars pop up around you in the camera picture and you reach out to catch them: all of them, by colour, or by number
 - Join the stars: your hand holds a pencil; touch the numbered stars in order and they turn into a kite, a house, a cat, a rocket and more (12 pictures, easy ones first)
-- Free drawing: hand up to draw, hand down to change colour, jump once when the picture is finished. Your pictures hang on a line at the end; they are never saved or sent anywhere
-- Solo, or 2 to 4 players: each catches their own stars or joins their own picture, and in free drawing everyone shares one sheet
+- Free drawing: a virtual drawing board. The camera zooms in on you so everything is within reach: touch one of 9 colours (one is a rainbow), 3 brush sizes, the eraser or undo, then draw. Hold your hand still to lift the brush, touch the green tick when the picture is finished. Your pictures hang on a line at the end; they are never saved or sent anywhere
+- Solo, or 2 players: each catches their own stars, joins their own picture, or gets their own paper and colours
 
 **[Frog on the Lotus Pond](https://cameragame.buitientuan.com/ech-con/)** (Vietnamese and English)
 
 - The frog floats along on a lotus leaf: wait for the green patch of duckweed, then jump once to leap over a sleeping crocodile, a bathing buffalo or a turtle onto the next leaf. Jumping non-stop tires the frog out, so the game rewards waiting
-- Solo with 3 levels, or a race for 2 to 4 players
+- Solo with 3 levels, or a race for 2 players
 
 ## Privacy
 
@@ -57,7 +57,7 @@ node voice.mjs   # only after changing spoken lines in src/lang.js; needs edge-t
 
 | Folder | Contents |
 |---|---|
-| `src/` | All five games share one engine: `game.js` (camera, players, voice, scenes, and the rules of Little Astronauts), `worker.js` pose tracking, `lang.js` texts, `art.js` and `pond.js` drawings. Each other game has its own rules file: `dodge.js` Little Pilots, `copy.js` Copy the Astronaut, `catch.js` Star Catcher and its two drawing modes in `draw.js`, `run.js` Frog on the Lotus Pond |
+| `src/` | All five games share one engine: `game.js` (camera, players, voice, scenes, and the rules of Little Astronauts), `worker.js` pose tracking, `lang.js` texts, `art.js` and `pond.js` drawings. Each other game has its own rules file: `dodge.js` Little Pilots, `copy.js` Copy the Astronaut, `catch.js` Star Catcher with its two drawing modes in `draw.js` and `paint.js`, `run.js` Frog on the Lotus Pond |
 | `web/` | Landing page |
 | `vendor/` | MediaPipe, pose model, font and voice clips |
 | `docs/` | Built website, served by GitHub Pages |

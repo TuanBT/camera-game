@@ -73,5 +73,5 @@ body:not([data-game=dodge]) .only-dodge,body:not([data-game=copy],[data-game=run
 body:not([data-game=jump])[data-state=play] #bubble{top:24px;bottom:auto}
 [data-game=catch]:not([data-state=find],[data-state=ready]) #cam{opacity:0;pointer-events:none}
 :is([data-pick=draw],[data-pick=free])[data-game=catch] .by-len,body:not([data-game=catch][data-pick=draw],[data-game=catch][data-pick=free]) .by-pics{display:none}
-[data-opt=pick]{flex-wrap:wrap}[data-opt=pick] button{flex-basis:28%}
+[data-game=catch] #scene{touch-action:none}[data-opt=pick]{flex-wrap:wrap}[data-opt=pick] button{flex-basis:28%}
 [data-game=catch] #bubble{top:14px}[data-game=catch][data-state=play] #count{left:18px}

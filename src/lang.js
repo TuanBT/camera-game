@@ -1,7 +1,7 @@
 // Toàn bộ chữ và lời nói của game. Sửa câu nào thì sửa ở đây.
 const LANG = {
   vi: {
-    title: 'Phi hành gia nhí', sub: 'Nhảy trước camera để lái máy bay và tên lửa.', solo: 'Bay một mình', race: 'Cả nhà đua',
+    title: 'Phi hành gia nhí', sub: 'Nhảy trước camera để lái máy bay và tên lửa.', solo: 'Bay một mình', race: 'Hai người đua',
     people: 'Số người', dest: 'Đích đến', rule: 'Luật chơi', straight: 'Đua thẳng', lights: 'Đèn xanh, đèn đỏ',
     start: 'Bật camera và bay', loading: 'Đang chuẩn bị…', settings: 'Cài đặt', style: 'Cách nhảy', nhun: 'Nhún cũng tính', vua: 'Nhảy nhẹ', cao: 'Nhảy cao',
     voice: 'Giọng nói', off: 'Tắt', more: 'Khác', music: 'Nhạc', boost: 'Tiếp sức cho bé', full: 'Toàn màn hình', stop: 'Dừng',
@@ -9,7 +9,7 @@ const LANG = {
     hub: 'Tất cả trò chơi', frame: 'Khung camera', s: 'Nhỏ', m: 'Vừa', l: 'To', out: 'Cửa sổ riêng', undock: 'Tách camera', dock: 'Gộp camera', blocked: 'Chrome chặn cửa sổ mới', outHint: 'Kéo cửa sổ này sang màn hình khác, rồi bấm đúp để phóng toàn màn hình',
     noteSolo: 'Để máy ngang tầm ngực bé, bé đứng cách khoảng 2 mét. Hình camera chỉ xử lý trên máy này.',
     noteRace: 'Mọi người đứng cạnh nhau, cách máy khoảng 2,5 mét, không che nhau. Hình camera chỉ xử lý trên máy này.',
-    keysSolo: 'Chơi bằng phím cách', keysRace: 'Chơi bằng phím 1, 2, 3, 4',
+    keysSolo: 'Chơi bằng phím cách', keysRace: 'Chơi bằng phím 1 và 2',
     p0: 'Sân bay', p1: 'Cổng mây', p2: 'Cầu vồng', p3: 'Trạm vũ trụ', p4: 'Mặt Trăng', p5: 'Sao Hỏa', p6: 'Sao Mộc', p7: 'Sao Thổ', p8: 'Trái Đất',
     l0: ['Cất cánh', 'Nhảy liên tục để máy bay cất cánh!'], l1: ['Leo lên mây', 'Nhảy theo tiếng trống nhé!'],
     l2: ['Mây giông', 'Đèn xanh thì nhảy, đèn đỏ thì đứng yên!'], l3: ['Phóng tên lửa', 'Nhảy thật nhanh nào!'],
@@ -18,7 +18,7 @@ const LANG = {
     titleD: 'Phi công nhí', subD: 'Nghiêng người sang trái, sang phải để lái máy bay né chướng ngại vật.', course: 'Đường bay', cSky: 'Trời xanh', cStorm: 'Mây giông', cSpace: 'Thiên thạch',
     noteSoloD: 'Đứng giữa khung hình, cách máy khoảng 2 mét. Nhảy một cái để vọt qua chướng ngại. Hình camera chỉ xử lý trên máy này.',
     noteRaceD: 'Đứng cách nhau một sải tay, cách máy khoảng 2,5 mét. Nhảy một cái để vọt qua chướng ngại. Hình camera chỉ xử lý trên máy này.',
-    keysSoloD: 'Chơi bằng phím mũi tên', keysRaceD: 'Chơi bằng phím: mũi tên, A W D, F T H, J I L',
+    keysSoloD: 'Chơi bằng phím mũi tên', keysRaceD: 'Chơi bằng phím: mũi tên, và A W D',
     d_sky: ['Trời xanh', 'Nghiêng người sang hai bên để né chim và khinh khí cầu!'], d_storm: ['Mây giông', 'Né mây đen và tia chớp nhé!'], d_space: ['Vành đai thiên thạch', 'Né thiên thạch và đĩa bay nhé!'],
     lean: 'Nghiêng người sang một bên nào!', careful: 'Ối, cẩn thận!', result: (s, h) => 'Con nhặt được ' + s + ' ngôi sao, va chạm ' + h + ' lần.', nextD: 'Nhảy một cái để bay đường tiếp theo',
     titleK: 'Làm theo phi hành gia', subK: 'Nhìn phi hành gia ếch rồi làm y hệt: giơ tay, ngồi xổm, vỗ tay, nhảy…', set: 'Mức chơi', easy: 'Dễ', mid: 'Vừa', hard: 'Khó', startK: 'Bật camera và chơi',
@@ -34,17 +34,17 @@ const LANG = {
     noteRaceR: 'Mọi người đứng cạnh nhau, cách máy khoảng 2,5 mét. Ai chờ giỏi, nhảy đúng lúc thì về trước. Hình camera chỉ xử lý trên máy này.',
     r_intro: ['Ếch con nhảy ao sen', 'Đứng chờ, tới đám bèo xanh thì nhảy một cái!'], r_go: 'Ếch con ngồi lá sen trôi về nhà. Đứng chờ nhé, tới đám bèo xanh thì nhảy một cái!', r_wait: 'Chờ nhé, chưa nhảy đâu!', r_still: 'Ếch mệt rồi, đứng yên cho ếch thở nào!', r_rest: 'Đứng yên cho ếch thở nào!', r_early: 'Sớm quá!', r_calm: 'Chờ giỏi lắm!', r_over: 'Nhảy đẹp quá!', r_splash: 'Tõm!',
     r_final: 'Ếch con về tới nhà rồi! Con chờ giỏi lắm!', r_again: 'Về tới nhà rồi! Lần sau mình chờ lâu hơn một chút nhé!', doneR: 'Ếch con về tới nhà rồi!', resultR: (a, b) => 'Con nhảy đúng lúc ' + a + ' trên ' + b + ' lần.', nextR: 'Nhảy một cái để chơi mức tiếp theo',
-    titleS: 'Hái sao bằng tay', subS: 'Với tay chạm vào sao để hái, nối các ngôi sao thành hình, hoặc giơ tay vẽ tự do.', startS: 'Bật camera và chơi', pick: 'Kiểu chơi', pAll: 'Hái hết', pColor: 'Theo màu', pNum: 'Theo số',
+    titleS: 'Hái sao bằng tay', subS: 'Với tay chạm vào sao để hái, nối các ngôi sao thành hình, hoặc vẽ tự do với bảng màu.', startS: 'Bật camera và chơi', pick: 'Kiểu chơi', pAll: 'Hái hết', pColor: 'Theo màu', pNum: 'Theo số',
     pDraw: 'Nối hình', pFree: 'Vẽ tự do', pics: 'Độ dài (số bức tranh)',
     d_intro: ['Nối sao thành hình', 'Đưa bút chạm các ngôi sao theo số!'], d_go: 'Đưa bút chạm các ngôi sao theo số để vẽ hình nhé!', d_tip: 'Nối các ngôi sao theo số nào!', d_touch: n => 'Đưa bút tới ngôi sao số ' + n + '!', d_pic: x => 'Con vẽ được ' + x + ' rồi!', d_final: 'Giỏi quá! Con là họa sĩ tài ba!',
     o_kite: 'cái diều', o_house: 'ngôi nhà', o_star: 'ngôi sao', o_boat: 'chiếc thuyền', o_crown: 'chiếc vương miện', o_tree: 'cây thông', o_heart: 'trái tim', o_cat: 'con mèo', o_car: 'chiếc ô tô', o_fish: 'con cá', o_rocket: 'tên lửa', o_plane: 'máy bay',
-    f_intro: ['Vẽ tự do', 'Giơ tay lên là vẽ, hạ tay xuống là đổi màu!'], f_go: 'Giơ tay lên là vẽ, hạ tay xuống là đổi màu. Vẽ xong thì nhảy một cái nhé!', f_tip: 'Giơ tay để vẽ, hạ tay để đổi màu', f_turn: 'Vẽ xong thì hạ tay, rồi nhảy một cái nhé!', f_end: 'Vẽ xong thì nhảy một cái!', f_done: 'Bức tranh đẹp quá!', f_color: c => 'Màu ' + c + '!', f_final: 'Cả một phòng tranh! Con vẽ đẹp lắm!',
-    doneP: 'Con là họa sĩ rồi!', resultP: a => 'Con vẽ được ' + a + ' bức tranh.', doneF: 'Cả nhà vẽ đẹp quá!', noteD: 'Đứng cách nhau một sải tay, cách máy khoảng 2,5 mét. Mỗi người nối một hình, xong trước được thêm điểm. Hình camera chỉ xử lý trên máy này.', noteF: 'Đứng cách nhau một sải tay, cách máy khoảng 2,5 mét. Cả nhà vẽ chung một bức tranh. Hình camera chỉ xử lý trên máy này.',
+    f_intro: ['Vẽ tự do', 'Chạm tay vào màu để chọn, rồi vẽ lên giấy!'], f_go: 'Đưa tay chạm vào màu con thích, rồi vẽ lên giấy nhé! Muốn nhấc bút thì giữ yên tay một chút.', f_tip: 'Chạm chọn màu, rồi vẽ lên giấy!', f_hold: 'Giữ yên tay là nhấc bút', f_turn: 'Vẽ xong thì chạm vào dấu tích màu xanh nhé!', f_end: 'Vẽ xong thì chạm dấu tích xanh!', f_wait: 'Chờ cả nhà vẽ xong nhé!', f_width: ['Nét nhỏ!', 'Nét vừa!', 'Nét to!'], f_rub: 'Cục tẩy!', f_done: 'Bức tranh đẹp quá!', f_color: c => 'Màu ' + c + '!', f_final: 'Cả một phòng tranh! Con vẽ đẹp lắm!',
+    doneP: 'Con là họa sĩ rồi!', resultP: a => 'Con vẽ được ' + a + ' bức tranh.', doneF: 'Cả nhà vẽ đẹp quá!', noteD: 'Đứng cách nhau một sải tay, cách máy khoảng 2,5 mét. Mỗi người nối một hình, xong trước được thêm điểm. Hình camera chỉ xử lý trên máy này.', noteF: 'Đứng cách nhau một sải tay, cách máy khoảng 2,5 mét. Mỗi người có một tờ giấy và bảng màu riêng. Hình camera chỉ xử lý trên máy này.',
     noteSoloS: 'Đứng cách máy khoảng 2 mét, sao cho thấy cả hai tay khi dang ra. Hình camera chỉ xử lý trên máy này.',
     noteRaceS: 'Đứng cách nhau một sải tay, cách máy khoảng 2,5 mét. Mỗi người hái sao có viền màu của mình. Hình camera chỉ xử lý trên máy này.',
-    keysSoloS: 'Chơi bằng chuột', keysRaceS: 'Chơi bằng phím 1, 2, 3, 4',
+    keysSoloS: 'Chơi bằng chuột', keysRaceS: 'Chơi bằng phím 1 và 2',
     s_intro: ['Hái sao bằng tay', 'Với tay chạm vào ngôi sao nhé!'], s_go: 'Với tay chạm vào ngôi sao để hái nhé!', s_all: 'Hái hết các ngôi sao nào!', s_color: c => 'Hái ngôi sao màu ' + c + '!', s_num: n => 'Hái ngôi sao số ' + n + '!', s_wrong: 'Chưa đúng, con tìm lại nhé!',
-    h_red: 'đỏ', h_yellow: 'vàng', h_blue: 'xanh dương', h_green: 'xanh lá', h_purple: 'tím', nums: ['', 'một', 'hai', 'ba', 'bốn', 'năm', 'sáu', 'bảy', 'tám', 'chín'],
+    h_red: 'đỏ', h_yellow: 'vàng', h_blue: 'xanh dương', h_green: 'xanh lá', h_purple: 'tím', h_orange: 'cam', h_pink: 'hồng', h_black: 'đen', h_rainbow: 'cầu vồng', nums: ['', 'một', 'hai', 'ba', 'bốn', 'năm', 'sáu', 'bảy', 'tám', 'chín'],
     s_final: 'Giỏi quá! Con đã hái được cả bầu trời sao!', doneS: 'Con hái được đầy sao rồi!', resultS: (a, b) => 'Con hái được ' + a + ' trên ' + b + ' ngôi sao.', nextS: 'Nhảy một cái để đổi kiểu chơi',
     stage: n => 'Chặng ' + n, c0: 'đỏ', c1: 'xanh', c2: 'vàng', c3: 'hồng',
     comeHere: 'Bé đứng trước máy nhé', closer: 'Chưa thấy rõ, đứng gần máy hơn một chút nhé', missing: n => 'Còn thiếu ' + n + ' người', back: 'Lùi ra xa một chút nhé', still: 'Đứng yên một chút…',
@@ -60,7 +60,7 @@ const LANG = {
   },
   en: {
     the: {1: 'the Cloud Gate', 2: 'the Rainbow', 3: 'the Space Station', 4: 'the Moon'}, // dùng giữa câu
-    title: 'Little Astronauts', sub: 'Jump in front of the camera to fly planes and rockets.', solo: 'Fly solo', race: 'Family race',
+    title: 'Little Astronauts', sub: 'Jump in front of the camera to fly planes and rockets.', solo: 'Fly solo', race: 'Two-player race',
     people: 'Players', dest: 'Destination', rule: 'Rules', straight: 'Straight race', lights: 'Red light, green light',
     start: 'Turn on camera and fly', loading: 'Getting ready…', settings: 'Settings', style: 'Jump style', nhun: 'Bobbing counts', vua: 'Small jumps', cao: 'Big jumps',
     voice: 'Voice', off: 'Off', more: 'More', music: 'Music', boost: 'Boost for the kid', full: 'Full screen', stop: 'Stop',
@@ -68,7 +68,7 @@ const LANG = {
     hub: 'All games', frame: 'Camera view', s: 'Small', m: 'Medium', l: 'Large', out: 'Own window', undock: 'Pop out camera', dock: 'Dock camera', blocked: 'Chrome blocked the window', outHint: 'Drag this window to another screen, then double-click for full screen',
     noteSolo: 'Put the laptop at chest height and stand about 2 metres away. Camera video stays on this computer.',
     noteRace: 'Stand side by side, about 2.5 metres away, without blocking each other. Camera video stays on this computer.',
-    keysSolo: 'Play with the space bar', keysRace: 'Play with keys 1, 2, 3, 4',
+    keysSolo: 'Play with the space bar', keysRace: 'Play with keys 1 and 2',
     p0: 'Airport', p1: 'Cloud Gate', p2: 'Rainbow', p3: 'Space Station', p4: 'Moon', p5: 'Mars', p6: 'Jupiter', p7: 'Saturn', p8: 'Earth',
     l0: ['Take off', 'Keep jumping to lift the plane!'], l1: ['Up to the clouds', 'Jump with the drum!'],
     l2: ['Storm clouds', 'Green light, jump! Red light, freeze!'], l3: ['Rocket launch', 'Jump as fast as you can!'],
@@ -77,7 +77,7 @@ const LANG = {
     titleD: 'Little Pilots', subD: 'Lean left and right to steer your plane around the obstacles.', course: 'Route', cSky: 'Blue sky', cStorm: 'Storm', cSpace: 'Asteroids',
     noteSoloD: 'Stand in the middle of the picture, about 2 metres away. Jump to hop over an obstacle. Camera video stays on this computer.',
     noteRaceD: "Stand an arm's length apart, about 2.5 metres away. Jump to hop over an obstacle. Camera video stays on this computer.",
-    keysSoloD: 'Play with the arrow keys', keysRaceD: 'Play with keys: arrows, A W D, F T H, J I L',
+    keysSoloD: 'Play with the arrow keys', keysRaceD: 'Play with keys: arrows, and A W D',
     d_sky: ['Blue sky', 'Lean left and right to dodge the birds and balloons!'], d_storm: ['Storm', 'Dodge the dark clouds and the lightning!'], d_space: ['Asteroid belt', 'Dodge the asteroids and the flying saucers!'],
     lean: 'Lean to one side!', careful: 'Oops, watch out!', result: (s, h) => 'You caught ' + s + ' stars and bumped ' + h + ' times.', nextD: 'Jump once to fly the next route',
     titleK: 'Copy the Astronaut', subK: 'Watch the frog astronaut and do the same: hands up, crouch, clap, jump…', set: 'Level', easy: 'Easy', mid: 'Medium', hard: 'Hard', startK: 'Turn on camera and play',
@@ -93,17 +93,17 @@ const LANG = {
     noteRaceR: 'Stand side by side, about 2.5 metres away. Whoever waits and jumps at the right moment gets home first. Camera video stays on this computer.',
     r_intro: ['Frog on the Lotus Pond', 'Wait, then jump once at the green patch!'], r_go: 'Help the frog float home. Wait for the green patch, then jump once!', r_wait: 'Wait for it!', r_still: 'The frog is tired. Stand still and let it rest!', r_rest: 'Stand still, let the frog rest!', r_early: 'Too early!', r_calm: 'Good waiting!', r_over: 'Nice leap!', r_splash: 'Splash!',
     r_final: 'The frog is home! You waited so well!', r_again: 'You made it home! Next time, let us wait a little longer!', doneR: 'The frog is home!', resultR: (a, b) => 'You jumped at the right time ' + a + ' of ' + b + ' times.', nextR: 'Jump once to play the next level',
-    titleS: 'Star Catcher', subS: 'Reach out to catch the stars, join them into a picture, or draw freely in the air.', startS: 'Turn on camera and play', pick: 'Game type', pAll: 'Catch all', pColor: 'By colour', pNum: 'By number',
+    titleS: 'Star Catcher', subS: 'Reach out to catch the stars, join them into a picture, or paint freely with a tray of colours.', startS: 'Turn on camera and play', pick: 'Game type', pAll: 'Catch all', pColor: 'By colour', pNum: 'By number',
     pDraw: 'Join the stars', pFree: 'Free drawing', pics: 'Length (number of pictures)',
     d_intro: ['Join the stars', 'Touch the stars in order with your pencil!'], d_go: 'Touch the stars in order with your pencil to draw a picture!', d_tip: 'Join the stars in order!', d_touch: n => 'Move your pencil to star number ' + n + '!', d_pic: x => 'You drew ' + x + '!', d_final: 'Great job! You are a real artist!',
     o_kite: 'a kite', o_house: 'a house', o_star: 'a star', o_boat: 'a boat', o_crown: 'a crown', o_tree: 'a pine tree', o_heart: 'a heart', o_cat: 'a cat', o_car: 'a car', o_fish: 'a fish', o_rocket: 'a rocket', o_plane: 'a plane',
-    f_intro: ['Free drawing', 'Hand up to draw, hand down to change colour!'], f_go: 'Put your hand up to draw, and down to change colour. Jump once when you finish!', f_tip: 'Hand up: draw. Hand down: new colour', f_turn: 'All done? Hands down, then jump once!', f_end: 'All done? Jump once!', f_done: 'What a beautiful picture!', f_color: c => c[0].toUpperCase() + c.slice(1) + '!', f_final: 'A whole gallery! Your drawings are wonderful!',
-    doneP: 'You are an artist!', resultP: a => 'You drew ' + a + ' pictures.', doneF: 'What a lovely family gallery!', noteD: "Stand an arm's length apart, about 2.5 metres away. Everyone joins their own picture; the first to finish gets an extra point. Camera video stays on this computer.", noteF: "Stand an arm's length apart, about 2.5 metres away. Everyone draws on the same picture. Camera video stays on this computer.",
+    f_intro: ['Free drawing', 'Touch a colour, then draw on the paper!'], f_go: 'Touch a colour you like, then draw on the paper! To lift your brush, hold your hand still.', f_tip: 'Touch a colour, then draw!', f_hold: 'Hold still to lift your brush', f_turn: 'All done? Touch the green tick!', f_end: 'All done? Touch the green tick!', f_wait: 'Wait for everyone to finish!', f_width: ['Thin line!', 'Medium line!', 'Thick line!'], f_rub: 'Eraser!', f_done: 'What a beautiful picture!', f_color: c => c[0].toUpperCase() + c.slice(1) + '!', f_final: 'A whole gallery! Your drawings are wonderful!',
+    doneP: 'You are an artist!', resultP: a => 'You drew ' + a + ' pictures.', doneF: 'What a lovely family gallery!', noteD: "Stand an arm's length apart, about 2.5 metres away. Everyone joins their own picture; the first to finish gets an extra point. Camera video stays on this computer.", noteF: "Stand an arm's length apart, about 2.5 metres away. Everyone gets their own paper and colours. Camera video stays on this computer.",
     noteSoloS: 'Stand about 2 metres away, so both hands stay in the picture when you spread your arms. Camera video stays on this computer.',
     noteRaceS: "Stand an arm's length apart, about 2.5 metres away. Catch the stars ringed in your own colour. Camera video stays on this computer.",
-    keysSoloS: 'Play with the mouse', keysRaceS: 'Play with keys 1, 2, 3, 4',
+    keysSoloS: 'Play with the mouse', keysRaceS: 'Play with keys 1 and 2',
     s_intro: ['Star Catcher', 'Reach out and touch the stars!'], s_go: 'Reach out and touch the stars to catch them!', s_all: 'Catch all the stars!', s_color: c => 'Catch the ' + c + ' star!', s_num: n => 'Catch star number ' + n + '!', s_wrong: 'Not that one, look again!',
-    h_red: 'red', h_yellow: 'yellow', h_blue: 'blue', h_green: 'green', h_purple: 'purple', nums: ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'],
+    h_red: 'red', h_yellow: 'yellow', h_blue: 'blue', h_green: 'green', h_purple: 'purple', h_orange: 'orange', h_pink: 'pink', h_black: 'black', h_rainbow: 'rainbow', nums: ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'],
     s_final: 'Great job! You caught a whole sky full of stars!', doneS: 'You caught so many stars!', resultS: (a, b) => 'You caught ' + a + ' of ' + b + ' stars.', nextS: 'Jump once to try another game type',
     stage: n => 'Stage ' + n, c0: 'Red', c1: 'Blue', c2: 'Yellow', c3: 'Pink',
     comeHere: 'Stand in front of the camera', closer: 'Hard to see you, step a little closer', missing: n => n === 1 ? 'Waiting for 1 more player' : 'Waiting for ' + n + ' more players', back: 'Take a step back', still: 'Hold still…',
@@ -124,7 +124,7 @@ const placeIn = (lang, k) => (LANG[lang].the || {})[k] || LANG[lang]['p' + k];
 // Mọi câu game có thể nói. voice.mjs tạo MP3 theo danh sách này.
 // Thêm lời nói mới trong game.js thì thêm vào đây, rồi chạy: node voice.mjs && node build.mjs
 function spokenLines(lang) {
-  const L = LANG[lang], teams = [0, 1, 2, 3].map(i => L['c' + i]), out = [];
+  const L = LANG[lang], teams = [0, 1].map(i => L['c' + i]), out = [];
   for (let n = 1; n <= 100; n += n < 50 ? 1 : 10) out.push(String(n)); // đếm từng cái tới 50, sau đó đếm theo chục
   for (let k = 0; k < 8; k++) out.push(L.stage(k + 1) + '. ' + L['l' + k].join('. '));
   out.push(L.jumpStart, L.allJump, L.go, L.stopNow, L.goNow, L.up, L.fast, L.slow, L.turbo, L.watchRock, L.nearly, L.where, ...L.onBeat);
@@ -137,6 +137,6 @@ function spokenLines(lang) {
   for (const k of ['go', 'up', 'wings', 'squat', 'jump', 'head', 'clap', 'wave', 'nose', 'hips', 'tilt', 'freeze', 'leg', 'run', 'skip', 'final']) out.push(L['k_' + k]); // Làm theo phi hành gia
   out.push(L.r_go, L.r_wait, L.r_still, L.r_final, L.r_again); // Ếch con nhảy ao sen
   out.push(L.s_go, L.s_all, L.s_wrong, L.s_final, ...['red', 'yellow', 'blue', 'green', 'purple'].map(c => L.s_color(L['h_' + c])), ...L.nums.slice(1).map(n => L.s_num(n))); // Hái sao bằng tay
-  out.push(L.d_go, L.d_final, L.f_go, L.f_turn, L.f_done, L.f_final, ...['red', 'yellow', 'blue', 'green', 'purple'].map(c => L.f_color(L['h_' + c])), ...['kite', 'house', 'star', 'boat', 'crown', 'tree', 'heart', 'cat', 'car', 'fish', 'rocket', 'plane'].map(x => L.d_pic(L['o_' + x]))); // Cầm bút vẽ
+  out.push(L.d_go, L.d_final, L.f_go, L.f_turn, L.f_done, L.f_final, L.f_rub, ...L.f_width, ...['red', 'yellow', 'blue', 'green', 'purple', 'orange', 'pink', 'black', 'rainbow'].map(c => L.f_color(L['h_' + c])), ...['kite', 'house', 'star', 'boat', 'crown', 'tree', 'heart', 'cat', 'car', 'fish', 'rocket', 'plane'].map(x => L.d_pic(L['o_' + x]))); // Cầm bút vẽ
   return [...new Set(out)];
 }

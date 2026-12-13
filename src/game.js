@@ -9,14 +9,15 @@ const GAME = document.body.dataset.game, DODGE = GAME === 'dodge', COPY = GAME =
 const MOD = DODGE ? {begin: dodgeBegin, intro: dodgeIntro, start: dodgeStart, jump: dodgeJump, play: dodgePlay, stars: dodgeStars, land: dodgeLand, again: dodgeAgain, track: dodgeTrack} // luật riêng, mỗi game một file
   : COPY ? {begin: copyBegin, intro: copyIntro, start: copyStart, jump: copyJump, play: copyPlay, stars: copyStars, land: copyLand, again: copyAgain, track: copyTrack, update: copyUpdate, guide: copyGuide}
   : RUN ? {begin: runBegin, intro: runIntro, start: runStart, jump: runJump, play: runPlay, stars: runStars, land: runLand, again: runAgain, update: runUpdate, guide: runGuide}
-  : CATCH ? {begin: catchBegin, intro: catchIntro, start: catchNext, jump: p => { p.hd.jump = time; if (!stream) p.hd.key = true; }, play: catchPlay, stars: catchStars, land: catchLand, again: catchAgain, track: catchTrack, guide: catchGuide} : null;
+  : CATCH ? {begin: catchBegin, intro: catchIntro, start: catchNext, jump: p => { if (!stream) p.hd.key = true; }, play: catchPlay, stars: catchStars, land: catchLand, again: catchAgain, track: catchTrack, guide: catchGuide} : null;
 const SUF = {dodge: 'D', copy: 'K', run: 'R', catch: 'S'}[GAME];
 const LENS = {jump: [1, 2, 3, 5], dodge: [1, 2, 3, 5], copy: [10, 20, 30, 50], run: [10, 20, 30, 50, 100], catch: [10, 20, 30, 50, 100]}[GAME]; // độ dài một ván: số lần dài gấp, số phút bay, số động tác, số lần nhảy, số ngôi sao
 const PICTURES = [3, 5, 8, 12]; // độ dài của hai kiểu cầm bút vẽ: số bức tranh
-const opts = {pics: 3, len: CATCH ? 20 : LENS[0], mode: 'solo', n: MOD ? 1 : 3, course: 'sky', set: 'easy', pick: 'all', dest: 4, rule: 'straight', sens: 'vua', lang: 'vi', voice: 'vi', music: true, boost: true, cam: COPY ? 'l' : 'm', out: false};
+const opts = {pics: 3, len: CATCH ? 20 : LENS[0], mode: 'solo', n: MOD ? 1 : 2, course: 'sky', set: 'easy', pick: 'all', dest: 4, rule: 'straight', sens: 'vua', lang: 'vi', voice: 'vi', music: true, boost: true, cam: COPY ? 'l' : 'm', out: false};
 const saved = {stars: [0, 0, 0, 0, 0, 0, 0, 0], day: '', jumps: 0};
 try { const s = JSON.parse(localStorage.getItem(KEY) || '{}'); Object.assign(opts, s.opts); Object.assign(saved, s.saved); } catch {}
 if (!LENS.includes(opts.len)) opts.len = LENS[0];
+opts.n = MOD ? Math.min(opts.n, 2) : 2; // nhiều nhất 2 người: nhận dáng 3, 4 người cùng lúc thì laptop chạy không nổi
 for (const v of LENS) { const b = document.createElement('button'); b.dataset.v = v; if (GAME === 'jump') b.dataset.t = 'len' + v; else b.textContent = v; $('len').append(b); }
 const persist = () => { try { localStorage.setItem(KEY, JSON.stringify({opts, saved})); } catch {} };
 for (const v of PICTURES) { const b = document.createElement('button'); b.dataset.v = b.textContent = v; $('pics').append(b); }
@@ -80,6 +81,7 @@ const sfx = {
   bump: () => { tone(170, A(), .3, 'sine', .5, 60); hiss(A(), .2, .3, 500, 150); },
   splash: () => { hiss(A(), .5, .34, 1500, 260); tone(460, A(), .18, 'sine', .2, 150); },
   oops: () => tone(392, A(), .4, 'triangle', .22, 196),
+  tap: k => tone(560 * 2 ** (k / 12), A(), .09, 'sine', .2),
   beep: hi => tone(hi ? 1047 : 523, A(), hi ? .5 : .18, 'square', .07),
   warn: () => { tone(880, A(), .12, 'square', .06); tone(880, A() + .16, .12, 'square', .06); },
   thunder: () => hiss(A(), .58, .5, 220, 60),
@@ -469,6 +471,7 @@ addEventListener('resize', resize); resize();
 //{{RUN}}
 //{{CATCH}}
 //{{DRAW}}
+//{{PAINT}}
 const STEP = () => DODGE ? 100 : solo() ? 150 : 92;
 const base = () => COPY ? 606 : DODGE ? lerp(606, 545, clamp(camAlt / 2, 0, 1)) : solo() ? lerp(606, 530, clamp(camAlt / 2, 0, 1)) : lerp(606, 400, clamp(camAlt / 3, 0, 1));
 const free = () => view.w * room, mid = () => free() / 2 + 45 * (DODGE && !solo() && state !== 'home' ? 1 : Math.min(1, (1 - room) * 4)); // bề rộng còn trống và tâm của nó
@@ -624,7 +627,7 @@ addEventListener('keydown', onKey); addEventListener('keyup', e => held.delete(e
 function onKey(e) {
   if (DODGE && state !== 'home') { held.add(e.code); const j = KEYS.findIndex(k => k[2] === e.code); if (/^Arrow/.test(e.code)) e.preventDefault(); if (j > 0 && !e.repeat && players[j]) return onJump(players[j]); }
   if (state === 'home' || e.repeat) return;
-  const i = e.code === 'Space' || e.code === 'ArrowUp' ? 0 : /^Digit[1-4]$/.test(e.code) ? +e.code[5] - 1 : -1;
+  const i = e.code === 'Space' || e.code === 'ArrowUp' ? 0 : /^Digit[12]$/.test(e.code) ? +e.code[5] - 1 : -1;
   if (players[i]) { e.preventDefault(); if (COPY && state === 'play') players[i].b.key = true; else if (CATCH && state === 'play') players[i].hd.key = true; else onJump(players[i]); }
 }
 { const d = new Date().toDateString(); if (saved.day !== d) { saved.day = d; saved.jumps = 0; } }

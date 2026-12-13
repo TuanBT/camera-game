@@ -8,10 +8,10 @@ const inPlay = () => ['intro', 'count', 'play', 'arrive'].includes(state);
 const toX = x => { const s = stage(); return s.x + x * s.h; }, toY = y => { const s = stage(); return s.y + y * s.h; };
 const handData = (i, n) => ({S: .15, c: [ratio() * (i + .5) / n, .5], hands: [{x: -9, y: -9, on: false}, {x: -9, y: -9, on: false}], stars: [], good: 0, key: false, oops: 0, head: [ratio() * (i + .5) / n, .3]});
 
-function catchTrack(p, q) {
+function catchTrack(p, q, ms) {
   const h = p.hd, S = h.S = p.det.size, P = i => [(1 - q.l[i][0]) * q.a, q.l[i][1], q.l[i][2]];
   h.c = [(P(3)[0] + P(4)[0]) / 2, (P(3)[1] + P(4)[1]) / 2]; h.head = [(P(0)[0] * .35 + (P(1)[0] + P(2)[0]) / 2 * .65), q.head];
-  for (const s of [0, 1]) { const w = P(9 + s), t = P(11 + s), m = h.hands[s], x = w[0] + (t[0] - w[0]) * 1.1, y = w[1] + (t[1] - w[1]) * 1.1, k = m.on ? .65 : 1; m.on = w[2] > .35; m.x = lerp(m.x, x, k); m.y = lerp(m.y, y, k); }
+  for (const s of [0, 1]) { const w = P(9 + s), t = P(11 + s), m = h.hands[s], x = w[0] + (t[0] - w[0]) * 1.1, y = w[1] + (t[1] - w[1]) * 1.1, k = m.on ? .65 : 1; m.on = w[2] > .35; if (FREE()) { if (m.on) brushTrack(m, x, y, ms / 1000, S); } else { m.x = lerp(m.x, x, k); m.y = lerp(m.y, y, k); } }
 }
 function catchBegin() {
   Object.assign(run, {k0: 4, k1: 4, goal: pencil() ? opts.pics : opts.len}); players.forEach((p, i) => { p.pts = 0; p.hd = handData(i, players.length); }); Object.assign(goal, {what: null, done: 0, round: 0, left: opts.len, last: null}); if (pencil()) drawBegin();
@@ -78,15 +78,15 @@ const bigStar = (x, y, r, s) => { // ngôi sao có mặt cười, có màu hoặ
   star(x, y, r * 1.14, '#fff', Math.sin(t * 2) * .12); star(x, y, r, c, Math.sin(t * 2) * .12); if (opts.pick === 'num') text(String(s.id), x, y + r * .42, r * 1.15, '#141a45', '#fff'); else at(x, y + r * .08, r / 46, () => smile(1));
 };
 function catchDraw(W) {
+  if (FREE()) return paintDraw();
   const s = stage(); g.save(); box(s.x - 8, s.y - 8, s.w + 16, s.h + 16, 34, '#fff'); g.beginPath(); g.roundRect(s.x, s.y, s.w, s.h, 27); g.clip();
   if (stream && video.videoWidth) { g.save(); g.translate(s.x + s.w, s.y); g.scale(-1, 1); g.drawImage(video, 0, 0, s.w, s.h); g.restore(); }
   else { const q = g.createLinearGradient(0, s.y, 0, s.y + s.h); q.addColorStop(0, '#10164a'); q.addColorStop(1, '#3b4fb8'); g.fillStyle = q; g.fillRect(s.x, s.y, s.w, s.h); for (let i = 0; i < 70; i++) el(s.x + rnd(i) * s.w, s.y + rnd(i + 80) * s.h, 1 + rnd(i + 5) * 2, 1 + rnd(i + 5) * 2, '#ffffffb0'); for (const p of players) at(toX(p.hd.c[0]), toY(.86), 1.05 * Math.min(1, 2.6 / players.length), () => suit(p, null, POSES.wave(time + p.i), time + p.i)); }
-  if (FREE()) paperDraw(s);
   for (const p of players) {
-    const h = p.hd, k = s.h; if (stream && here(p, 300) && !(FREE() && goal.done)) { const r = h.S * .66 * k, x = toX(h.head[0]), y = toY(h.head[1]) - r * .16; g.lineWidth = r * .22; g.strokeStyle = p.c; g.beginPath(); g.arc(x, y, r, 0, TAU); g.stroke(); line(p.c, r * .1, x, y - r * 1.1, x, y - r * 1.4); el(x, y - r * 1.48, r * .15, r * .15, '#ffc21f');
+    const h = p.hd, k = s.h; if (stream && here(p, 300)) { const r = h.S * .66 * k, x = toX(h.head[0]), y = toY(h.head[1]) - r * .16; g.lineWidth = r * .22; g.strokeStyle = p.c; g.beginPath(); g.arc(x, y, r, 0, TAU); g.stroke(); line(p.c, r * .1, x, y - r * 1.1, x, y - r * 1.4); el(x, y - r * 1.48, r * .15, r * .15, '#ffc21f');
       if (!pencil()) for (const m of h.hands) if (m.on) { const q = h.S * .24 * k; g.globalAlpha = .4; el(toX(m.x), toY(m.y), q * 1.5, q * 1.5, '#fff'); g.globalAlpha = 1; g.lineWidth = q * .34; g.strokeStyle = p.c; g.beginPath(); g.arc(toX(m.x), toY(m.y), q, 0, TAU); g.stroke(); } }
     if (pencil()) inkDraw(p, s); else if (state === 'play' && !goal.done) for (const q of h.stars) { if (q.got || time < q.born) continue; const grow = Math.min(1, (time - q.born) * 4), sh = time - q.shake < .6 ? Math.sin(time * 50) * 8 : 0; g.globalAlpha = h.good ? .3 : 1; bigStar(toX(q.x) + sh, toY(q.y) + Math.sin(time * 2.6 + q.x * 9) * 4, starR(p) * k * grow, q); if (!solo()) { g.lineWidth = 5; g.strokeStyle = p.c; g.beginPath(); g.arc(toX(q.x) + sh, toY(q.y), starR(p) * k * 1.45 * grow, 0, TAU); g.stroke(); } g.globalAlpha = 1; }
-    if (!solo() && !FREE()) { const x = clamp(toX(h.c[0]), s.x + 50, s.x + s.w - 50); el(x, s.y + s.h - 34, 30, 27, p.c); text(String(p.pts), x, s.y + s.h - 20, 38, '#fff', p.d); }
+    if (!solo()) { const x = clamp(toX(h.c[0]), s.x + 50, s.x + s.w - 50); el(x, s.y + s.h - 34, 30, 27, p.c); text(String(p.pts), x, s.y + s.h - 20, 38, '#fff', p.d); }
   }
   g.restore();
   if (state === 'play' && goal.what && opts.pick !== 'all' && !pencil()) { const x = s.x + 62, y = s.y + 64; el(x, y, 56, 56, '#fff'); bigStar(x, y + 2, 34, {id: goal.what}); } // hình mẫu cho bé chưa biết chữ
