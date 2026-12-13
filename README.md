@@ -26,9 +26,15 @@
 - A frog astronaut shows a move and everyone copies it: hands up, airplane arms, crouch, jump, clap, touch your nose, stand on one leg and more (13 moves, 3 levels)
 - Solo, or 2 to 4 players: the first to copy gets 2 points, the others get 1. Each player's astronaut mirrors their real movements
 
-**[Frog on the Lotus Pond](https://tuanbt.github.io/camera-game/ech-con/)** (Vietnamese)
+**[Star Catcher](https://tuanbt.github.io/camera-game/hai-sao/)** (Vietnamese and English)
 
-- One jump, one lily pad. Nobody loses, and the game counts along
+- Stars pop up around you in the camera picture; reach out and touch them. Catch them all, by colour, or by number
+- Solo, or 2 to 4 players, each catching stars ringed in their own colour
+
+**[Frog on the Lotus Pond](https://tuanbt.github.io/camera-game/ech-con/)** (Vietnamese and English)
+
+- The frog runs by itself: wait for the green strip, then jump once. Jumping non-stop tires the frog out, so the game rewards waiting
+- Solo with 3 levels, or a race for 2 to 4 players
 
 ## Privacy
 
@@ -42,13 +48,12 @@ Chrome on a computer with a camera. Other browsers are untested. Stand about 2 m
 
 ```sh
 node build.mjs   # writes docs/ (website) and offline/ (one self-contained HTML file per game)
-node voice.mjs   # only after changing spoken lines in src-vutru/lang.js; needs edge-tts and a network connection
+node voice.mjs   # only after changing spoken lines in src/lang.js; needs edge-tts and a network connection
 ```
 
 | Folder | Contents |
 |---|---|
-| `src/` | Frog on the Lotus Pond |
-| `src-vutru/` | The other three games: `lang.js` texts, `art.js` drawings, `worker.js` pose tracking, `game.js` shared engine and jumping rules, `dodge.js` Little Pilots, `copy.js` Copy the Astronaut |
+| `src/` | All five games share one engine: `game.js` (camera, players, voice, scenes, and the rules of Little Astronauts), `worker.js` pose tracking, `lang.js` texts, `art.js` and `pond.js` drawings. Each other game has its own rules file: `dodge.js` Little Pilots, `copy.js` Copy the Astronaut, `catch.js` Star Catcher, `run.js` Frog on the Lotus Pond |
 | `web/` | Landing page |
 | `vendor/` | MediaPipe, pose model, font and voice clips |
 | `docs/` | Built website, served by GitHub Pages |

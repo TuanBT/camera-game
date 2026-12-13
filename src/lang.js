@@ -27,7 +27,19 @@ const LANG = {
     k_up: 'Giơ hai tay lên cao!', k_wings: 'Dang hai tay làm cánh máy bay!', k_squat: 'Ngồi xổm xuống nào!', k_jump: 'Nhảy lên một cái!', k_head: 'Đặt hai tay lên đầu!', k_clap: 'Vỗ tay nào!', k_wave: 'Giơ một tay lên vẫy chào!',
     k_nose: 'Chạm tay vào mũi!', k_hips: 'Chống hai tay vào hông!', k_tilt: 'Dang tay rồi nghiêng cánh!', k_freeze: 'Đứng im như tượng!', k_leg: 'Đứng một chân nào!', k_run: 'Chạy tại chỗ thật nhanh!',
     k_skip: 'Không sao, mình thử động tác khác nhé!', k_final: 'Giỏi quá! Con làm theo hay lắm, đúng là phi hành gia!', doneK: 'Con là phi hành gia rồi!',
-    resultK: (a, b) => 'Con làm đúng ' + a + ' trên ' + b + ' động tác.', nextK: 'Nhảy một cái để chơi mức tiếp theo', rematchK: 'Nhảy một cái để chơi ván nữa',
+    resultK: (a, b) => 'Con làm đúng ' + a + ' trên ' + b + ' động tác.', nextK: 'Nhảy một cái để chơi mức tiếp theo', rematchK: 'Nhảy một cái để chơi ván nữa', rematchR: 'Nhảy một cái để chơi ván nữa', rematchS: 'Nhảy một cái để chơi ván nữa',
+    titleR: 'Ếch con nhảy ao sen', subR: 'Ếch tự chạy. Bé đứng chờ, tới vạch xanh thì nhảy một cái để vượt qua.', startR: 'Bật camera và chơi',
+    noteSoloR: 'Bé đứng cách máy khoảng 2 mét. Nhảy sớm quá thì ếch mệt, phải đứng yên cho ếch thở. Hình camera chỉ xử lý trên máy này.',
+    noteRaceR: 'Mọi người đứng cạnh nhau, cách máy khoảng 2,5 mét. Ai chờ giỏi, nhảy đúng lúc thì về trước. Hình camera chỉ xử lý trên máy này.',
+    r_intro: ['Ếch con nhảy ao sen', 'Đứng chờ, tới vạch xanh thì nhảy một cái!'], r_go: 'Ếch con chạy về nhà. Đứng chờ nhé, tới vạch xanh thì nhảy một cái!', r_wait: 'Chờ nhé, chưa nhảy đâu!', r_still: 'Ếch mệt rồi, đứng yên cho ếch thở nào!', r_rest: 'Đứng yên cho ếch thở nào!', r_early: 'Sớm quá!', r_calm: 'Chờ giỏi lắm!',
+    r_final: 'Ếch con về tới nhà rồi! Con chờ giỏi lắm!', r_again: 'Về tới nhà rồi! Lần sau mình chờ lâu hơn một chút nhé!', doneR: 'Ếch con về tới nhà rồi!', resultR: (a, b) => 'Con nhảy đúng lúc ' + a + ' trên ' + b + ' lần.', nextR: 'Nhảy một cái để chơi mức tiếp theo',
+    titleS: 'Hái sao bằng tay', subS: 'Sao hiện quanh hình bé trên màn hình. Với tay chạm vào là hái được.', startS: 'Bật camera và chơi', pick: 'Kiểu chơi', pAll: 'Hái hết', pColor: 'Theo màu', pNum: 'Theo số',
+    noteSoloS: 'Đứng cách máy khoảng 2 mét, sao cho thấy cả hai tay khi dang ra. Hình camera chỉ xử lý trên máy này.',
+    noteRaceS: 'Đứng cách nhau một sải tay, cách máy khoảng 2,5 mét. Mỗi người hái sao có viền màu của mình. Hình camera chỉ xử lý trên máy này.',
+    keysSoloS: 'Chơi bằng chuột', keysRaceS: 'Chơi bằng phím 1, 2, 3, 4',
+    s_intro: ['Hái sao bằng tay', 'Với tay chạm vào ngôi sao nhé!'], s_go: 'Với tay chạm vào ngôi sao để hái nhé!', s_all: 'Hái hết các ngôi sao nào!', s_color: c => 'Hái ngôi sao màu ' + c + '!', s_num: n => 'Hái ngôi sao số ' + n + '!', s_wrong: 'Chưa đúng, con tìm lại nhé!',
+    h_red: 'đỏ', h_yellow: 'vàng', h_blue: 'xanh dương', h_green: 'xanh lá', h_purple: 'tím', nums: ['', 'một', 'hai', 'ba', 'bốn', 'năm', 'sáu', 'bảy', 'tám', 'chín'],
+    s_final: 'Giỏi quá! Con đã hái được cả bầu trời sao!', doneS: 'Con hái được đầy sao rồi!', resultS: (a, b) => 'Con hái xong ' + a + ' trên ' + b + ' lượt.', nextS: 'Nhảy một cái để đổi kiểu chơi',
     stage: n => 'Chặng ' + n, c0: 'đỏ', c1: 'xanh', c2: 'vàng', c3: 'hồng',
     comeHere: 'Bé đứng trước máy nhé', closer: 'Chưa thấy rõ, đứng gần máy hơn một chút nhé', missing: n => 'Còn thiếu ' + n + ' người', back: 'Lùi ra xa một chút nhé', still: 'Đứng yên một chút…',
     jumpStart: 'Nhảy một cái để bắt đầu!', allJump: 'Mỗi người nhảy một cái để sẵn sàng!', where: 'Bé đâu rồi?', whereRace: c => 'Đội ' + c + ' đứng vào khung hình nhé', up: 'Nhảy lên nào!',
@@ -68,7 +80,19 @@ const LANG = {
     k_up: 'Hands up high!', k_wings: 'Arms out like an airplane!', k_squat: 'Crouch down low!', k_jump: 'Jump up!', k_head: 'Hands on your head!', k_clap: 'Clap your hands!', k_wave: 'Raise one hand and wave!',
     k_nose: 'Touch your nose!', k_hips: 'Hands on your hips!', k_tilt: 'Arms out and tilt your wings!', k_freeze: 'Freeze like a statue!', k_leg: 'Stand on one leg!', k_run: 'Run on the spot!',
     k_skip: "That's okay, let's try another one!", k_final: 'Great job! You copied so well, just like a real astronaut!', doneK: 'You are an astronaut!',
-    resultK: (a, b) => 'You copied ' + a + ' of ' + b + ' moves.', nextK: 'Jump once to play the next level', rematchK: 'Jump once to play again',
+    resultK: (a, b) => 'You copied ' + a + ' of ' + b + ' moves.', nextK: 'Jump once to play the next level', rematchK: 'Jump once to play again', rematchR: 'Jump once to play again', rematchS: 'Jump once to play again',
+    titleR: 'Frog on the Lotus Pond', subR: 'The frog runs by itself. Wait, then jump once at the green strip to clear each obstacle.', startR: 'Turn on camera and play',
+    noteSoloR: 'Stand about 2 metres away. Jump too early and the frog gets tired, so stand still until it recovers. Camera video stays on this computer.',
+    noteRaceR: 'Stand side by side, about 2.5 metres away. Whoever waits and jumps at the right moment gets home first. Camera video stays on this computer.',
+    r_intro: ['Frog on the Lotus Pond', 'Wait, then jump once at the green strip!'], r_go: 'Help the frog run home. Wait for the green strip, then jump once!', r_wait: 'Wait for it!', r_still: 'The frog is tired. Stand still and let it rest!', r_rest: 'Stand still, let the frog rest!', r_early: 'Too early!', r_calm: 'Good waiting!',
+    r_final: 'The frog is home! You waited so well!', r_again: 'You made it home! Next time, let us wait a little longer!', doneR: 'The frog is home!', resultR: (a, b) => 'You jumped at the right time ' + a + ' of ' + b + ' times.', nextR: 'Jump once to play the next level',
+    titleS: 'Star Catcher', subS: 'Stars pop up around you on the screen. Reach out and touch them to catch them.', startS: 'Turn on camera and play', pick: 'Game type', pAll: 'Catch all', pColor: 'By colour', pNum: 'By number',
+    noteSoloS: 'Stand about 2 metres away, so both hands stay in the picture when you spread your arms. Camera video stays on this computer.',
+    noteRaceS: "Stand an arm's length apart, about 2.5 metres away. Catch the stars ringed in your own colour. Camera video stays on this computer.",
+    keysSoloS: 'Play with the mouse', keysRaceS: 'Play with keys 1, 2, 3, 4',
+    s_intro: ['Star Catcher', 'Reach out and touch the stars!'], s_go: 'Reach out and touch the stars to catch them!', s_all: 'Catch all the stars!', s_color: c => 'Catch the ' + c + ' star!', s_num: n => 'Catch star number ' + n + '!', s_wrong: 'Not that one, look again!',
+    h_red: 'red', h_yellow: 'yellow', h_blue: 'blue', h_green: 'green', h_purple: 'purple', nums: ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'],
+    s_final: 'Great job! You caught a whole sky full of stars!', doneS: 'You caught so many stars!', resultS: (a, b) => 'You finished ' + a + ' of ' + b + ' rounds.', nextS: 'Jump once to try another game type',
     stage: n => 'Stage ' + n, c0: 'Red', c1: 'Blue', c2: 'Yellow', c3: 'Pink',
     comeHere: 'Stand in front of the camera', closer: 'Hard to see you, step a little closer', missing: n => n === 1 ? 'Waiting for 1 more player' : 'Waiting for ' + n + ' more players', back: 'Take a step back', still: 'Hold still…',
     jumpStart: 'Jump once to start!', allJump: 'Everyone jump once to get ready!', where: 'Where are you?', whereRace: c => c + ' team, step into the picture', up: 'Jump!',
@@ -99,5 +123,7 @@ function spokenLines(lang) {
   for (const c of ['sky', 'storm', 'space']) out.push(L['d_' + c].join('. ')); // Phi công nhí
   out.push(L.lean, L.careful);
   for (const k of ['go', 'up', 'wings', 'squat', 'jump', 'head', 'clap', 'wave', 'nose', 'hips', 'tilt', 'freeze', 'leg', 'run', 'skip', 'final']) out.push(L['k_' + k]); // Làm theo phi hành gia
+  out.push(L.r_go, L.r_wait, L.r_still, L.r_final, L.r_again); // Ếch con nhảy ao sen
+  out.push(L.s_go, L.s_all, L.s_wrong, L.s_final, ...['red', 'yellow', 'blue', 'green', 'purple'].map(c => L.s_color(L['h_' + c])), ...L.nums.slice(1).map(n => L.s_num(n))); // Hái sao bằng tay
   return [...new Set(out)];
 }

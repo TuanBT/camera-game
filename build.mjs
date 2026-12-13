@@ -16,7 +16,7 @@ const big = {MODEL: gz(rd(at('vendor/pose_landmarker_lite.task'))), WASM: gz(rd(
 const icon = `<link rel="icon" href="data:image/svg+xml,${encodeURIComponent(txt('web/icon.svg'))}">`;
 
 function voices() { // câu chưa từng tạo thì dừng; câu đã bỏ cuộc (failed.json) thì chỉ cảnh báo, game vẫn hiện chữ
-  const spokenLines = new Function(txt('src-vutru/lang.js') + '\nreturn spokenLines;')(), all = {};
+  const spokenLines = new Function(txt('src/lang.js') + '\nreturn spokenLines;')(), all = {};
   for (const lang of ['vi', 'en']) {
     const index = JSON.parse(txt(`vendor/voice-${lang}/index.json`)), f = `vendor/voice-${lang}/failed.json`, given = existsSync(at(f)) ? JSON.parse(txt(f)) : []; all[lang] = {};
     for (const t of spokenLines(lang)) { const b = index[t] && rd(at(`vendor/voice-${lang}/${index[t]}`)); if (!b?.length && given.includes(t)) { console.warn(`CHƯA CÓ GIỌNG ${lang}: ${t}`); continue; } if (!b?.length) throw new Error(`Thiếu giọng đọc ${lang}: ${t}. Chạy: node voice.mjs`); all[lang][t] = b.toString('base64'); }
@@ -36,13 +36,15 @@ const fillIn = (html, part) => html.replace(/\{\{([A-Z]+)\}\}/g, (_, k) => { if 
 const other = (game, title, about) => ({'data-game="jump"': `data-game="${game}"`, '<title>Phi hành gia nhí</title>': `<title>${title}</title>`, 'Nhảy trước camera để lái máy bay và tên lửa từ sân bay ra vũ trụ. Chơi một mình hoặc đua 2 đến 4 người, tiếng Việt và tiếng Anh.': about});
 const DODGE = other('dodge', 'Phi công nhí', 'Nghiêng người trước camera để lái máy bay né chướng ngại vật. Chơi một mình hoặc đua 2 đến 4 người, tiếng Việt và tiếng Anh.');
 const COPY = other('copy', 'Làm theo phi hành gia', 'Nhìn phi hành gia rồi bắt chước động tác trước camera. Chơi một mình hoặc 2 đến 4 người, tiếng Việt và tiếng Anh.');
-for (const [dir, file, slug, swap] of [['src', 'Ech con nhay.html', 'ech-con'], ['src-vutru', 'Phi hanh gia nhi.html', 'phi-hanh-gia'], ['src-vutru', 'Phi cong nhi.html', 'phi-cong-nhi', DODGE], ['src-vutru', 'Lam theo phi hanh gia.html', 'lam-theo', COPY]]) {
-  const part = {BUNDLE, ICON: icon, LOADER: gz(rd(at('vendor/vision_wasm_internal.js'))).toString('base64'), GAME: js(txt(dir + '/game.js').replace('//{{DODGE}}', () => txt('src-vutru/dodge.js')).replace('//{{COPY}}', () => txt('src-vutru/copy.js')))};
-  for (const k of ['lang', 'art']) if (existsSync(at(`${dir}/${k}.js`))) part[k.toUpperCase()] = js(txt(`${dir}/${k}.js`));
-  if (existsSync(at(dir + '/worker.js'))) part.WORKER = gz(BUNDLE + '\n' + txt(dir + '/worker.js')).toString('base64');
-  let shell = txt(dir + '/index.html');
+const RUN = other('run', 'Ếch con nhảy ao sen', 'Ếch con tự chạy, bé đứng chờ rồi nhảy đúng lúc trước camera. Chơi một mình hoặc đua 2 đến 4 người, tiếng Việt và tiếng Anh.');
+const CATCH = other('catch', 'Hái sao bằng tay', 'Với tay chạm vào những ngôi sao hiện quanh mình trên màn hình, học màu và số bằng tiếng Việt và tiếng Anh. 1 đến 4 người.');
+const modules = {DODGE: 'dodge', COPY: 'copy', POND: 'pond', RUN: 'run', CATCH: 'catch'}; // các phần chèn vào game.js
+const game = js(txt('src/game.js').replace(/\/\/\{\{([A-Z]+)\}\}/g, (_, k) => txt(`src/${modules[k]}.js`)));
+const part = {ICON: icon, GAME: game, LANG: js(txt('src/lang.js')), ART: js(txt('src/art.js')), LOADER: gz(rd(at('vendor/vision_wasm_internal.js'))).toString('base64'), WORKER: gz(BUNDLE + '\n' + txt('src/worker.js')).toString('base64')};
+for (const [file, slug, swap] of [['Phi hanh gia nhi.html', 'phi-hanh-gia'], ['Phi cong nhi.html', 'phi-cong-nhi', DODGE], ['Lam theo phi hanh gia.html', 'lam-theo', COPY], ['Ech con nhay.html', 'ech-con', RUN], ['Hai sao bang tay.html', 'hai-sao', CATCH]]) {
+  let shell = txt('src/index.html');
   for (const [a, b] of Object.entries(swap || {})) { if (!shell.includes(a)) throw new Error('Không thấy: ' + a); shell = shell.replace(a, b); }
-  const page = shell.replace('/*{{CSS}}*/', () => fonts + txt(dir + '/style.css'));
+  const page = shell.replace('/*{{CSS}}*/', () => fonts + txt('src/style.css'));
   const offline = fillIn(page, {...part, HUB: '', MODEL: big.MODEL.toString('base64'), WASM: big.WASM.toString('base64'), VOICES: big.VOICES.toString()});
   const web = fillIn(page.replace('connect-src data: blob:', "connect-src 'self' data: blob:").replace(/>\{\{(MODEL|WASM|VOICES)\}\}</g, (_, k) => ` ${assets[k]}><`), {...part, HUB: '<a class="hub" href="../" data-t="hub">Tất cả trò chơi</a>'});
   writeFileSync(at('offline/' + file), offline); mkdirSync(at('docs/' + slug), {recursive: true}); writeFileSync(at(`docs/${slug}/index.html`), web);
