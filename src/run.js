@@ -1,8 +1,8 @@
 /* ───── Ếch con nhảy ao sen: ếch ngồi trên lá sen trôi theo dòng nước, bé đứng chờ rồi nhảy đúng lúc sang lá kế tiếp ─────
    Nhảy khi chưa tới đám bèo xanh thì ếch mệt; càng nhảy liên tục ếch càng không hết mệt. Chờ được thì mới qua được.
    Mỗi vật cản: d là chỗ lá của ếch chạm vào nó, mid là tâm vật cản, to là lá sen nằm ngay sau nó. */
-const TRACKS = { // n: số vật cản; v: tốc độ dòng nước; gap: khoảng cách hai lần nhảy (giây); lure: tỉ lệ thứ vô hại, không cần nhảy
-  easy: {n: 8, v: 300, gap: [3.9, 5.4], lure: 0}, mid: {n: 12, v: 350, gap: [3, 4.7], lure: .3}, hard: {n: 16, v: 410, gap: [2.4, 4.2], lure: .4},
+const TRACKS = { // v: tốc độ dòng nước; gap: khoảng cách hai lần nhảy (giây); lure: tỉ lệ thứ vô hại, không cần nhảy
+  easy: {v: 300, gap: [3.9, 5.4], lure: 0}, mid: {v: 350, gap: [3, 4.7], lure: .3}, hard: {v: 410, gap: [2.4, 4.2], lure: .4},
 };
 const OPEN = 1.05, GRACE = .4, PAD = 84, HALF = 52, DOCK = 112, course = [], rings = []; // bèo xanh mở trước khi chạm bao nhiêu giây; lá đã mắc vào vật cản thì vẫn tha thêm một chút
 const frogs = () => state === 'home' ? Math.min(.95, view.w / 1300) : [0, 1, .78, .66, .55][players.length];
@@ -20,7 +20,7 @@ const homeF = p => p.homeAt ? clamp((time - p.homeAt) / .75, 0, 1) : 0;
 
 function runBegin() {
   const c = TRACKS[opts.set], kinds = ['turtle', 'log', 'buffalo', 'stone', 'croc'], from = Math.floor(Math.random() * 5); course.length = rings.length = 0; sprites.clear(); let d = c.v * 3.8, n = 0;
-  while (n < c.n) {
+  while (n < opts.len) {
     const lure = n > 0 && course.at(-1).k !== 'lure' && Math.random() < c.lure;
     course.push({d, mid: d + PAD + HALF - 6, to: d + PAD * 2 + HALF * 2 - 6, k: lure ? 'lure' : kinds[(from + n) % 5], look: Math.floor(Math.random() * 5)}); if (!lure) n++;
     d += c.v * (lure ? 1.7 : lerp(...c.gap, Math.random() ** 1.3)); // lúc nhanh lúc chậm, để bé phải nhìn chứ không nhảy theo đà
@@ -45,6 +45,7 @@ const ripple = (p, d, k = 1) => rings.push({p, d, at: time, k});
 function splash(p, n) { const z = frogs(), x = frogX(p), y = laneY(p) + 14 * z; for (let i = 0; i < n; i++) bits.push({x: x + (Math.random() - .5) * 90 * z, y, vx: (Math.random() - .5) * 260 * z, vy: -(160 + Math.random() * 300) * z, r: (4 + Math.random() * 7) * z, c: i % 3 ? '#d9f6ff' : '#8fdcf0', t: .9, g: 900 * z}); }
 function runPlay(dt) {
   const c = TRACKS[opts.set], top = leadD(), kid = opts.boost && !solo() ? shortest() : null, ease = k => 1 - Math.exp(-dt * k);
+  if (away() && players.every(p => !p.trip && !p.hop)) return; // bé đi đâu đó thì lá sen đứng đợi
   for (const p of players) {
     const o = nextUp(p), q = p.trip, real = o && o.k !== 'lure';
     if (p.hop && time > p.hop.t0 + p.hop.D) { p.hop = null; p.landAt = time; ripple(p, p.dist); splash(p, 4); }
@@ -54,7 +55,7 @@ function runPlay(dt) {
       if (f >= 1) {
         p.trip = null; p.next++; p.stuck = 0; p.landAt = time; p.v = speed(p) * (q.k === 'leap' ? 1 : .6); ripple(p, p.dist, 1.3); splash(p, 7);
         if (q.k === 'leap') {
-          p.good++; p.streak++; sfx.star(p.good); sfx.great(); cheer(p, 12); word(p, p.streak > 1 ? T('onBeat')[p.streak % 2 + 1] : T('r_over'), '#ffe27a'); if (p.good % 2 === 0) p.ducks.push({d: p.dist - 480});
+          p.good++; p.streak++; sfx.star(p.good); sfx.great(); cheer(p, 12); word(p, p.good % 10 === 0 ? praise(p.good) : p.streak > 1 ? T('onBeat')[p.streak % 2 + 1] : T('r_over'), '#ffe27a'); if (p.good % 2 === 0 && p.ducks.length < 8) p.ducks.push({d: p.dist - 480});
           if (solo()) { const n = $('count'); n.textContent = p.good; n.classList.remove('pop'); void n.offsetWidth; n.classList.add('pop'); if (p.streak % 3 === 0) say(l => pick(LANG[l].onBeat.slice(1)), 1); }
         }
       }

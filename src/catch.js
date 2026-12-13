@@ -1,8 +1,7 @@
 /* ───── Hái sao bằng tay: sao hiện quanh hình bé, với tay chạm là hái ─────
    Khung camera chính là sân chơi. Tọa độ tính theo chiều cao khung hình, đã lật như soi gương. */
-const PICK = {all: {n: 8}, color: {n: 10}, num: {n: 10}};
 const HUES = {red: '#f0433a', yellow: '#ffc21f', blue: '#2f8cff', green: '#2fb457', purple: '#9b5cf0'};
-const goal = {what: null, at: 0, until: 0, done: 0, first: 0, round: 0, won: 0, last: null, again: false}, mouse = {x: -9, y: -9};
+const goal = {what: null, at: 0, until: 0, done: 0, first: 0, round: 0, left: 0, size: 1, last: null, again: false}, mouse = {x: -9, y: -9};
 const ratio = () => stream && video.videoWidth ? video.videoWidth / video.videoHeight : 16 / 9;
 const stage = () => { const h = Math.min(580, (view.w - 130) / ratio()), w = h * ratio(); return {x: 104 + (view.w - 130 - w) / 2, y: 92 + (580 - h) / 2, w, h}; };
 const inPlay = () => ['intro', 'count', 'play', 'arrive'].includes(state);
@@ -15,13 +14,14 @@ function catchTrack(p, q) {
   for (const s of [0, 1]) { const w = P(9 + s), t = P(11 + s), m = h.hands[s], x = w[0] + (t[0] - w[0]) * 1.1, y = w[1] + (t[1] - w[1]) * 1.1, k = m.on ? .65 : 1; m.on = w[2] > .35; m.x = lerp(m.x, x, k); m.y = lerp(m.y, y, k); }
 }
 function catchBegin() {
-  Object.assign(run, {k0: 4, k1: 4, goal: PICK[opts.pick].n}); players.forEach((p, i) => { p.pts = 0; p.hd = handData(i, players.length); }); Object.assign(goal, {what: null, done: 0, round: 0, won: 0, last: null});
+  Object.assign(run, {k0: 4, k1: 4, goal: opts.len}); players.forEach((p, i) => { p.pts = 0; p.hd = handData(i, players.length); }); Object.assign(goal, {what: null, done: 0, round: 0, left: opts.len, last: null});
 }
 function catchIntro() { setState('intro'); const [a, b] = T('s_intro'); tell(a, b); sayKey('s_go', 4); }
 const wish = l => { const w = goal.what; return opts.pick === 'all' ? LANG[l].s_all : opts.pick === 'color' ? LANG[l].s_color(LANG[l]['h_' + w]) : LANG[l].s_num(LANG[l].nums[w]); };
 function catchNext() {
-  if (goal.round >= run.goal) return arrive();
+  if (goal.left <= 0) return arrive();
   let set; if (opts.pick === 'color') set = mixUp(Object.keys(HUES)).slice(0, goal.round < 4 ? 2 : 3); else if (opts.pick === 'num') set = mixUp([1, 2, 3, 4, 5, 6, 7, 8, 9].slice(0, goal.round < 4 ? 5 : 9)).slice(0, goal.round < 4 ? 2 : 3); else set = goal.round < 2 ? ['a', 'b'] : ['a', 'b', 'c'];
+  if (opts.pick === 'all') set.length = Math.min(set.length, goal.left); goal.size = opts.pick === 'all' ? set.length : 1; goal.left -= goal.size; // đếm đúng từng ngôi sao
   if (opts.pick !== 'all' && set[0] === goal.last) set.push(set.shift());
   Object.assign(goal, {what: set[0], last: set[0], at: time, until: time + 20, done: 0, first: 0, again: false}); goal.round++;
   for (const p of players) { Object.assign(p.hd, {good: 0, key: false}); plant(p, mixUp(set)); }
@@ -43,9 +43,11 @@ const right = s => opts.pick === 'all' || s.id === goal.what;
 function grab(p, s) {
   if (s.got || time - s.born < .35) return;
   if (!right(s)) { if (time - s.shake > 1.1) { s.shake = time; sfx.oops(); if (time - p.hd.oops > 2.5) { p.hd.oops = time; if (solo()) sayKey('s_wrong', 2); } } return; }
-  s.got = time; sfx.star(p.hd.stars.filter(x => x.got).length + p.pts); for (let i = 0; i < 16; i++) { const a = i / 16 * TAU, v = 130 + Math.random() * 170; bits.push({x: toX(s.x), y: toY(s.y), vx: Math.cos(a) * v, vy: Math.sin(a) * v, r: 6 + Math.random() * 6, c: pick(['#ffc21f', '#fff', '#7fe0a0', '#ff7db0']), t: .5, g: 160, star: i % 2}); }
+  s.got = time; if (solo()) { p.pts++; p.alt++; const c = $('count'); c.textContent = p.pts; c.classList.remove('pop'); void c.offsetWidth; c.classList.add('pop'); if (p.pts % 10 === 0) { word(p, praise(p.pts), '#ffe27a'); cheer(p, 24); } }
+  sfx.star(p.hd.stars.filter(x => x.got).length + p.pts); for (let i = 0; i < 16; i++) { const a = i / 16 * TAU, v = 130 + Math.random() * 170; bits.push({x: toX(s.x), y: toY(s.y), vx: Math.cos(a) * v, vy: Math.sin(a) * v, r: 6 + Math.random() * 6, c: pick(['#ffc21f', '#fff', '#7fe0a0', '#ff7db0']), t: .5, g: 160, star: i % 2}); }
 }
-function catchPlay() {
+function catchPlay(dt) {
+  if (away()) goal.until += dt;
   if (goal.done) { if (time > goal.done && (!talking() || time > goal.done + 2)) catchNext(); return; }
   for (const p of players) {
     const h = p.hd; if (h.good) continue; const reach = starR(p) + h.S * .2;
@@ -53,15 +55,15 @@ function catchPlay() {
     if (h.key) { h.key = false; const s = h.stars.find(x => !x.got && right(x)); if (s) { s.born = -9; grab(p, s); } }
     if (!h.stars.every(s => s.got || !right(s))) continue;
     h.good = time; lastJump = nagAt = time; const quick = !goal.first || time - goal.first < .35, n = solo() ? 1 : quick ? 2 : 1; if (!goal.first) { goal.first = time; goal.until = Math.min(goal.until, time + 6); }
-    p.pts += n; p.alt += solo() ? 1 : n / 2; sfx.great(); word(p, solo() ? pick(T('onBeat').slice(1)) : '+' + n, n > 1 || solo() ? '#ffe27a' : '#9dffb9'); if (solo()) { const c = $('count'); c.textContent = p.pts; c.classList.remove('pop'); void c.offsetWidth; c.classList.add('pop'); }
+    sfx.great(); if (!solo()) { p.pts += n; p.alt += n / 2 * goal.size; word(p, '+' + n, n > 1 ? '#ffe27a' : '#9dffb9'); } else if (p.pts % 10 >= goal.size) word(p, pick(T('onBeat').slice(1)), '#ffe27a');
   }
   if (!goal.again && !goal.first && time - goal.at > 8) { goal.again = true; say(wish, 2); }
-  if (players.every(p => p.hd.good) || time > goal.until) { goal.done = time + (goal.first ? .9 : .4); if (goal.first) { goal.won++; if (solo() ? goal.round % 2 === 0 : Math.random() < .4) say(l => pick(LANG[l].onBeat.slice(1)), 2); else if (!solo()) callLeader(); } }
+  if (players.every(p => p.hd.good) || time > goal.until) { goal.done = time + (goal.first ? .9 : .4); if (goal.first) { if (solo() ? goal.round % 2 === 0 : Math.random() < .4) say(l => pick(LANG[l].onBeat.slice(1)), 2); else if (!solo()) callLeader(); } }
 }
-function catchStars() { const r = goal.won / run.goal; return r >= .8 ? 3 : r >= .5 ? 2 : 1; }
+function catchStars() { const r = players[0].pts / run.goal; return r >= .8 ? 3 : r >= .5 ? 2 : 1; }
 function catchLand() {
-  run.res = [goal.won, run.goal]; const kid = !solo() && opts.boost && shortest(); if (kid) kid.alt += .01; if (!solo()) medals(); const keep = players.map(p => [p.place, p.hd]); rewind(); players.forEach((p, i) => { [p.place, p.hd] = keep[i]; p.hd.stars = []; });
-  camAlt = 0; setState('end'); if (solo()) { sayKey('s_final', 4); const all = Object.keys(PICK); run.nextPick = all[(all.indexOf(opts.pick) + 1) % all.length]; } else say(l => LANG[l].win(LANG[l]['c' + run.podium[0].i]), 4);
+  run.res = [players[0].pts, run.goal]; const kid = !solo() && opts.boost && shortest(); if (kid) kid.alt += .01; if (!solo()) medals(); const keep = players.map(p => [p.place, p.hd]); rewind(); players.forEach((p, i) => { [p.place, p.hd] = keep[i]; p.hd.stars = []; });
+  camAlt = 0; setState('end'); if (solo()) { sayKey('s_final', 4); const all = ['all', 'color', 'num']; run.nextPick = all[(all.indexOf(opts.pick) + 1) % all.length]; } else say(l => LANG[l].win(LANG[l]['c' + run.podium[0].i]), 4);
 }
 function catchAgain() { if (run.nextPick && solo()) { opts.pick = run.nextPick; persist(); paintTexts(); } begin(); catchIntro(); }
 function catchGuide() { if (goal.what) tell(wish(opts.lang), players.some(p => p.near) ? T('back') : ''); }

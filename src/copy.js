@@ -1,9 +1,9 @@
 /* ───── Làm theo phi hành gia: nhìn nhân vật rồi bắt chước động tác ─────
    Đoạn này được build.mjs chèn vào game.js, dùng chung người chơi, camera, giọng đọc và hình vẽ. */
-const SETS = { // k: nơi tập; n: số động tác; sec: thời gian chờ mỗi động tác
-  easy: {k: 4, n: 8, sec: 15, list: ['up', 'wings', 'squat', 'jump', 'head', 'clap', 'wave', 'nose']},
-  mid: {k: 5, n: 10, sec: 12, list: ['up', 'wings', 'squat', 'jump', 'head', 'clap', 'wave', 'nose', 'hips', 'tilt', 'freeze']},
-  hard: {k: 7, n: 13, sec: 9, list: ['up', 'wings', 'squat', 'jump', 'head', 'clap', 'wave', 'nose', 'hips', 'tilt', 'freeze', 'leg', 'run']},
+const SETS = { // k: nơi tập; sec: thời gian chờ mỗi động tác
+  easy: {k: 4, sec: 15, list: ['up', 'wings', 'squat', 'jump', 'head', 'clap', 'wave', 'nose']},
+  mid: {k: 5, sec: 12, list: ['up', 'wings', 'squat', 'jump', 'head', 'clap', 'wave', 'nose', 'hips', 'tilt', 'freeze']},
+  hard: {k: 7, sec: 9, list: ['up', 'wings', 'squat', 'jump', 'head', 'clap', 'wave', 'nose', 'hips', 'tilt', 'freeze', 'leg', 'run']},
 };
 const HOLD = {freeze: 2.2, leg: 1}, TIMES = {jump: 1, clap: 3, run: 6}, LEGS = {leg: 1, run: 1}; // giữ mấy giây, hoặc làm mấy lần
 const move = {id: '', at: 0, until: 0, done: 0, first: 0, again: false, queue: [], pose: null};
@@ -79,8 +79,8 @@ const bodyData = () => ({h: [], stand: null, legs: 0, ok: {}, shut: false, edge:
 
 /* ───── Luật chơi ───── */
 function copyBegin() {
-  const s = SETS[opts.set]; Object.assign(run, {k0: s.k, k1: s.k, goal: s.n}); for (const p of players) { p.pts = 0; p.b = bodyData(); }
-  const q = []; while (q.length < s.n + 3) q.push(...s.list.map(x => [Math.random(), x]).sort((a, b) => a[0] - b[0]).map(x => x[1]));
+  const s = SETS[opts.set]; Object.assign(run, {k0: s.k, k1: s.k, goal: opts.len}); for (const p of players) { p.pts = 0; p.b = bodyData(); }
+  const q = []; while (q.length < opts.len + 3) q.push(...s.list.map(x => [Math.random(), x]).sort((a, b) => a[0] - b[0]).map(x => x[1]));
   Object.assign(move, {id: '', done: 0, queue: q, pose: fig(), round: 0, won: 0});
 }
 function copyIntro() { setState('intro'); const [a, b] = T('k_intro'); tell(a, b); sayKey('k_go', 4); }
@@ -100,13 +100,14 @@ function progress(p, dt) { // 0 đến 1: đã làm được bao nhiêu phần �
   b.hold = b.ok[move.id] && here(p, 400) ? b.hold + dt : Math.max(0, b.hold - dt * 1.5); return b.hold / ((HOLD[move.id] || .45) * (kid ? .7 : 1));
 }
 function copyPlay(dt) {
+  if (away()) move.until += dt;
   if (move.done) { if (time > move.done && (!talking() || time > move.done + 2.5)) nextMove(); return; }
   if (time - move.at < .7) { for (const p of players) Object.assign(p.b, {claps: 0, steps: 0, jumps: 0}); return; } // chờ bé kịp nhìn động tác mới
   for (const p of players) {
     if (p.b.good) continue; p.b.part = clamp(progress(p, dt), 0, 1); if (p.b.part < 1) continue;
     p.b.good = time; lastJump = nagAt = time; const quick = !move.first || time - move.first < .35; if (!move.first) { move.first = time; move.until = Math.min(move.until, time + 5); }
     const n = solo() ? 1 : quick ? 2 : 1; p.pts += n; p.alt += solo() ? 1 : n / 2; p.squash = 0; sfx.star(p.pts); cheer(p, 18);
-    word(p, solo() ? pick(T('onBeat').slice(1)) : '+' + n, n > 1 || solo() ? '#ffe27a' : '#9dffb9');
+    word(p, solo() ? praise(p.pts) : '+' + n, n > 1 || solo() ? '#ffe27a' : '#9dffb9');
     if (solo()) { const c = $('count'); c.textContent = p.pts; c.classList.remove('pop'); void c.offsetWidth; c.classList.add('pop'); }
   }
   if (!move.again && !move.first && time - move.at > SETS[opts.set].sec * .5) { move.again = true; sayKey('k_' + move.id, 2); }

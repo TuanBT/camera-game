@@ -11,7 +11,7 @@ const KEYS = [['ArrowLeft', 'ArrowRight', 'ArrowUp'], ['KeyA', 'KeyD', 'KeyW'], 
 const hopF = p => { const f = (time - p.hopAt) / HOP; return f > 0 && f < 1 ? Math.sin(f * Math.PI) : 0; };
 
 function dodgeBegin() {
-  const c = COURSES[opts.course]; Object.assign(run, {k0: c.k0, k1: c.k1, goal: 140}); rowsAhead.length = 0;
+  const c = COURSES[opts.course]; Object.assign(run, {k0: c.k0, k1: c.k1, goal: 160 * opts.len}); rowsAhead.length = 0;
   for (let d = 10; d < run.goal - 5;) {
     const f = d / run.goal, open = pick([-1, 0, 1]); let shut = [-1, 0, 1].filter(x => x !== open); if (Math.random() > c.hard * f * 1.2) shut = [pick(shut)];
     rowsAhead.push({d, star: Math.random() < .75 ? open : null, taken: new Set(), items: shut.map(x => ({x, k: pick(c.kinds), s: Math.random() * 6}))});
@@ -24,6 +24,7 @@ function dodgeStart() { for (const p of players) { p.homeX = p.sx; p.moved = tim
 function dodgeJump(p) { if (time - p.hopAt < HOP + .9 || p.place) return; p.hopAt = time; p.push = 1; sfx.jump(p.i * 2); }
 
 function dodgePlay(dt) {
+  if (away()) return;
   const ease = k => 1 - Math.exp(-dt * k), top = Math.max(...players.map(p => p.alt)), kid = opts.boost && !solo() ? shortest() : null;
   for (const p of players) {
     const [L, R] = KEYS[p.i], key = (held.has(R) ? 1 : 0) - (held.has(L) ? 1 : 0);
@@ -49,7 +50,7 @@ function dodgePlay(dt) {
   if (opts.course === 'storm' && Math.random() < .004) { flash = 1; sfx.thunder(); }
   if (!solo()) callLeader();
 }
-function dodgeStars() { const h = players[0].hits; return h < 3 ? 3 : h < 7 ? 2 : 1; }
+function dodgeStars() { const h = players[0].hits / opts.len; return h < 3 ? 3 : h < 7 ? 2 : 1; }
 function dodgeLand() {
   const k = run.k1; run.res = [players[0].got, players[0].hits];
   if (!solo()) medals(); const places = players.map(p => p.place); rewind(); players.forEach((p, i) => Object.assign(p, {place: places[i], px: 0, bank: 0, hopAt: -9}));

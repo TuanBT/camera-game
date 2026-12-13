@@ -10,6 +10,8 @@
 
 ## Games
 
+Every game lets you choose how long a round lasts, for example 10 to 100 stars, 10 to 100 jumps, or 1 to 5 minutes of flying.
+
 **[Little Astronauts](https://cameragame.buitientuan.com/phi-hanh-gia/)** (Vietnamese and English)
 
 - Solo: 8 stages from the airport into space and back to Earth, each with its own way of jumping (free jumping, drum beat, red light and green light, speed, dodging asteroids)
