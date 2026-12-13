@@ -132,7 +132,7 @@ function hush() { if (!talk) return; talk.v.gain.setTargetAtTime(0, ac.currentTi
 // spare: câu nói thay khi câu này chưa có giọng đọc
 function say(fn, rank = 1, spare = '') {
   const lang = opts.voice; if (lang === 'off' || !ac || (talking() && rank < talk.rank)) return false;
-  const text = fn(lang), c = clips[lang][text] || clips[lang][STAND_IN[text]] || (spare && clips[lang][tr(lang, spare, [])]); if (!c) { console.warn('Thiếu giọng đọc', lang, text); return false; }
+  const text = fn(lang), c = clips[lang][text] || (spare && clips[lang][tr(lang, spare, [])]); if (!c) { console.warn('Thiếu giọng đọc', lang, text); return false; }
   hush();
   const src = ac.createBufferSource(), v = ac.createGain(); src.buffer = c.buf; v.gain.value = c.vol; src.connect(v).connect(master); src.start(0, c.from, c.dur);
   talk = {src, v, rank, end: ac.currentTime + c.dur}; return true;

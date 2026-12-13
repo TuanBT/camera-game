@@ -148,12 +148,6 @@ const LANG = {
 
 const placeIn = (lang, k) => (LANG[lang].the || {})[k] || LANG[lang]['p' + k];
 
-// Câu đọc tạm khi dịch vụ chưa tạo được giọng (xem vendor/voice-vi/failed.json). Có file giọng thật thì game tự dùng file thật. Câu đọc tạm phải nằm cùng gói.
-const STAND_IN = {
-  'Chặng 6. Nhảy qua hành tinh nhỏ. Hành tinh nhỏ bay tới trên đầu thì nhảy lên nhé!': 'Nhảy lên nào!', 'Chắn hết đường rồi! Nhảy qua nào!': 'Nhảy lên nào!', 'Đón được sao nhí rồi!': 'Giỏi quá!', 'Tới Bầu trời cực quang rồi!': 'Bầu trời cực quang',
-  'Khí cầu! Bên trong chứa đầy khí nhẹ nên nó bay lơ lửng.': 'Tuyệt vời!', 'Sao chổi! Đó là một quả cầu băng có cái đuôi rất dài.': 'Tuyệt vời!', 'Hố đen! Nó hút mạnh tới mức ánh sáng cũng không thoát ra được.': 'Tuyệt vời!',
-};
-
 // Mọi câu game có thể nói, chia theo gói: base là câu game nào cũng dùng, còn lại là câu riêng của từng game.
 // Bản web chỉ tải gói base và gói của game đang mở, đúng thứ tiếng đang chọn. Câu nằm sai gói thì game đó sẽ im lặng ở câu ấy.
 // Thêm lời nói mới thì thêm vào đây, rồi chạy: node voice.mjs && node build.mjs
@@ -161,7 +155,7 @@ function spokenPacks(lang) {
   const L = LANG[lang], teams = [0, 1].map(i => L['c' + i]), nums = (a, b, step = 1) => { const o = []; for (let n = a; n <= b; n += step) o.push(String(n)); return o; }, all = (pre, keys) => keys.split(' ').map(k => L[pre + k]);
   const base = [...nums(1, 20), ...nums(30, 100, 10), ...all('', 'comeHere closer back still jumpStart allJump go nearly where'), L.missing(1), L.missing(2), ...L.onBeat, ...teams.flatMap(c => [L.whereRace(c), L.lead(c), L.win(c)])];
   const jump = [...nums(21, 49).filter(n => n % 10), ...nums(0, 7).map(k => L.stage(+k + 1) + '. ' + L['l' + k].join('. ')), ...all('', 'stopNow goNow up fast slow turbo watchRock final next again rematch'), ...[4, 5, 7].flatMap(k => teams.map(c => L.winSay(c, placeIn(lang, k)))), ...nums(1, 7).map(k => L.arrivedSay(placeIn(lang, k)))];
-  const dodge = [...['trip', 'sky', 'storm', 'space'].map(c => L['d_' + c].join('. ')), ...all('', 'lean careful up nextD rematch'), ...[2, 3, 7].map(k => L.arrivedSay(placeIn(lang, k))),
+  const dodge = [...['trip', 'sky', 'storm', 'space'].map(c => L['d_' + c].join('. ')), ...all('', 'lean careful nextD rematch'), ...[2, 3, 7].map(k => L.arrivedSay(placeIn(lang, k))),
     ...all('x_', 'more fork space see got photo mom final next wings wave up clap jump fest aurora moon mars ring nebula'), ...'fest aurora moon mars ring nebula'.split(' ').map(k => L.x_at(k)), // Thám hiểm
     ...all('x_', 'heli blimp sonic biplane liner meteor sat lander astro rover mheli martian probe comet ufo scope galaxy hole').map(x => x.join('! '))];
   const copy = [...all('k_', 'go up wings squat jump head clap wave nose hips tilt freeze leg run skip final'), ...all('', 'nextK rematchK')];
