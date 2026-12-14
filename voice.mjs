@@ -1,4 +1,4 @@
-// Tạo sẵn MP3 cho mọi câu nói của cả năm game: tiếng Việt giọng Hoài My, tiếng Anh giọng Ana.
+// Tạo sẵn MP3 cho mọi câu nói của cả sáu game: tiếng Việt giọng Hoài My, tiếng Anh giọng Ana.
 // Dùng: node voice.mjs   (câu đã có file thì bỏ qua), sau đó: node build.mjs
 // Câu hỏng đủ 6 lần được ghi vào failed.json và không tự thử nữa. Muốn thử lại: node voice.mjs --again
 // Cần mạng, vì edge-tts gửi câu chữ lên dịch vụ đọc của Microsoft. Lúc chơi game thì không cần.

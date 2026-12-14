@@ -1,8 +1,8 @@
 /* ───── Ếch con nhảy ao sen: ếch ngồi trên lá sen trôi theo dòng nước, bé đứng chờ rồi nhảy đúng lúc sang lá kế tiếp ─────
    Nhảy khi chưa tới đám bèo xanh thì ếch mệt; càng nhảy liên tục ếch càng không hết mệt. Chờ được thì mới qua được.
    Mỗi vật cản: d là chỗ lá của ếch chạm vào nó, mid là tâm vật cản, to là lá sen nằm ngay sau nó. */
-const TRACKS = { // v: tốc độ dòng nước; gap: khoảng cách hai lần nhảy (giây); lure: tỉ lệ thứ vô hại, không cần nhảy
-  easy: {v: 300, gap: [3.9, 5.4], lure: 0}, mid: {v: 350, gap: [3, 4.7], lure: .3}, hard: {v: 410, gap: [2.4, 4.2], lure: .4},
+const TRACKS = { // v: tốc độ dòng nước; gap: khoảng cách hai lần nhảy (giây); lure: tỉ lệ thứ vô hại, không cần nhảy; duo: tỉ lệ hai vật cản đi liền nhau, phải nhảy hai cái liên tiếp
+  easy: {v: 300, gap: [3.6, 5], lure: 0, duo: .16}, mid: {v: 350, gap: [2.8, 4.5], lure: .3, duo: .3}, hard: {v: 410, gap: [2.4, 4.2], lure: .4, duo: .4},
 };
 const OPEN = 1.05, GRACE = .4, PAD = 84, HALF = 52, DOCK = 112, course = [], rings = []; // bèo xanh mở trước khi chạm bao nhiêu giây; lá đã mắc vào vật cản thì vẫn tha thêm một chút
 const frogs = () => state === 'home' ? Math.min(.95, view.w / 1300) : [0, 1, .78, .66, .55][players.length];
@@ -11,26 +11,44 @@ const leadD = () => Math.max(...players.map(p => p.dist || 0));
 const frogX = p => state === 'home' ? view.w * (.4 + side * .26) : state === 'end' ? view.w / 2 - (PAD + DOCK) * frogs() : (solo() ? view.w * .23 : 330) + clamp((p.dist - p.cam) * frogs(), 0, 240) - p.lag;
 const speed = p => TRACKS[opts.set].v * (1 + .12 * p.dist / run.len);
 const nextUp = p => course[p.next], dueIn = p => { const o = nextUp(p); return o ? (o.d - p.dist) / speed(p) : 99; };
-const isGo = p => { const o = nextUp(p); return !!o && o.k !== 'lure' && !p.trip && !p.place && time >= p.tired && dueIn(p) < OPEN + .1; };
+const isGo = p => { const o = nextUp(p); return !!o && o.k !== 'lure' && !p.trip && !p.fly && !p.place && time >= p.tired && dueIn(p) < OPEN + .1; };
 const roomy = () => players.length < 3; // đông người thì bỏ vịt và ruồi cho đỡ rối, vì chúng chồng lên làn bên cạnh
 const tallness = () => solo() ? 1 : .68; // nhiều người thì nhảy thấp hơn để không lấn sang làn trên
 const ease3 = f => f * f * (3 - 2 * f);
-const hopY = p => { const q = p.trip && p.trip.k === 'leap' ? p.trip : p.hop; const f = q ? (time - q.t0) / q.D : 0; return f > 0 && f < 1 ? 4 * f * (1 - f) * q.H : 0; };
+const hopY = p => { if (p.fly) return flyY(p); const q = p.trip && p.trip.k === 'leap' ? p.trip : p.hop; const f = q ? (time - q.t0) / q.D : 0; return f > 0 && f < 1 ? 4 * f * (1 - f) * q.H : 0; };
 const homeF = p => p.homeAt ? clamp((time - p.homeAt) / .75, 0, 1) : 0;
 
 function runBegin() {
-  const c = TRACKS[opts.set], kinds = ['turtle', 'log', 'buffalo', 'stone', 'croc'], from = Math.floor(Math.random() * 5); course.length = rings.length = 0; sprites.clear(); let d = c.v * 3.8, n = 0;
+  const c = TRACKS[opts.set], kinds = ['turtle', 'log', 'buffalo', 'stone', 'croc'], from = Math.floor(Math.random() * 5); course.length = rings.length = 0; sprites.clear(); let d = c.v * 3.8, n = 0, duos = 0;
   while (n < opts.len) {
-    const lure = n > 0 && course.at(-1).k !== 'lure' && Math.random() < c.lure;
-    course.push({d, mid: d + PAD + HALF - 6, to: d + PAD * 2 + HALF * 2 - 6, k: lure ? 'lure' : kinds[(from + n) % 5], look: Math.floor(Math.random() * 5)}); if (!lure) n++;
-    d += c.v * (lure ? 1.7 : lerp(...c.gap, Math.random() ** 1.3)); // lúc nhanh lúc chậm, để bé phải nhìn chứ không nhảy theo đà
+    const last = course.at(-1), second = !!last && last.twin === 1, lure = n > 0 && !second && last.k !== 'lure' && Math.random() < c.lure, twin = second ? 2 : !lure && n > 1 && n < opts.len - 1 && last.twin !== 2 && (Math.random() < c.duo || (!duos && n >= opts.len / 2)) ? 1 : 0; if (twin === 1) duos++;
+    course.push({d, mid: d + PAD + HALF - 6, to: d + PAD * 2 + HALF * 2 - 6, twin, k: lure ? 'lure' : kinds[(from + n) % 5], look: Math.floor(Math.random() * 5)}); if (!lure) n++;
+    d += c.v * (twin === 1 ? 1.95 : lure ? 1.7 : lerp(...c.gap, Math.random() ** 1.3)); // lúc nhanh lúc chậm, để bé phải nhìn chứ không nhảy theo đà
   }
   Object.assign(run, {k0: 0, k1: 0, goal: 20, len: d + 160, n, day: 0});
-  for (const p of players) Object.assign(p, {dist: 0, cam: 0, lag: 0, v: 0, next: 0, good: 0, hits: 0, early: 0, earlyAt: -9, streak: 0, tired: 0, hop: null, trip: null, left: null, stuck: 0, landAt: -9, homeAt: 0, hitAt: -9, cue: 0, told: 0, ducks: []});
+  for (const p of players) Object.assign(p, {dist: 0, cam: 0, lag: 0, v: 0, next: 0, good: 0, hits: 0, early: 0, earlyAt: -9, streak: 0, tired: 0, hop: null, trip: null, left: null, stuck: 0, landAt: -9, homeAt: 0, hitAt: -9, cue: 0, told: 0, ducks: [], fly: null, flies: 0, row4: 0, calm: 0});
 }
 function runIntro() { setState('intro'); const [a, b] = T('r_intro'); tell(a, b); sayKey('r_go', 4); }
 function runStart() { for (const p of players) p.v = TRACKS[opts.set].v * .6; }
+/* Cứ bốn cú nhảy đúng lúc thì chuồn chuồn tới cõng ếch bay qua hai vật cản. Lúc này không phải chờ nữa: nhảy càng nhiều, ếch bắt được càng nhiều đom đóm */
+function callFly(p) {
+  let j = p.next, n = 0; while (j < course.length) { if (course[j].k !== 'lure' && ++n === 2) break; j++; } if (n < 2 || (course[j].twin === 1)) return; // sắp hết đường, hoặc sẽ đáp xuống giữa một cặp đôi thì thôi
+  const a = p.dist, b = course[j].to, D = clamp((b - a) / (speed(p) * 1.9), 4.2, 6.5), N = Math.round(D * 2.6); p.row4 = 0; p.hop = null; p.left = {d: p.dist, at: time};
+  p.fly = {t0: time, a, b, j, D, flap: -9, eat: 0, bugs: Array.from({length: N}, (_, i) => ({d: lerp(a + 260, b - 120, i / (N - 1)), h: 150 + Math.random() * 120, got: 0}))};
+  sfx.whoosh(); sfx.great(); if (solo()) sayKey('r_fly', 3); word(p, T('r_up'), '#ffe27a', true);
+}
+const flyF = p => clamp((time - p.fly.t0) / p.fly.D, 0, 1), flyY = p => { const f = flyF(p), k = ease3(clamp(Math.min(f, 1 - f) * 7, 0, 1)), q = time - p.fly.flap; return k * (150 * tallness() + Math.sin(time * 3) * 9 + (q < .45 ? Math.sin(q / .45 * Math.PI) * 46 : 0)); };
+function flyStep(p) {
+  const q = p.fly, f = flyF(p); p.dist = lerp(q.a, q.b, f - Math.sin(f * TAU) / TAU * .7); if (f < 1) return;
+  p.good += course.slice(p.next, q.j + 1).filter(o => o.k !== 'lure').length; p.fly = null; p.next = q.j + 1; p.stuck = 0; p.landAt = time; p.calm = time + 1.3; p.tired = 0; p.v = speed(p) * .7; ripple(p, p.dist, 1.4); splash(p, 9); sfx.jump(1); // vừa nhảy liên tục xong nên cho một nhịp để dừng lại
+  if (solo()) { $('count').textContent = p.good; sayKey('r_wait', 2); }
+}
+function flap(p) { // mỗi cú nhảy: vỗ cánh và bắt con gần nhất
+  const q = p.fly; q.flap = time; sfx.jump(2 + q.eat % 5); const b = q.bugs.filter(b => !b.got && b.d - p.dist > -90 && b.d - p.dist < 420).sort((x, y) => x.d - y.d)[0]; if (!b) return;
+  b.got = time; q.eat++; p.flies++; sfx.star(q.eat); cheer(p, 7); word(p, '+' + q.eat, '#ffe27a');
+}
 function runJump(p) {
+  if (p.fly) return flap(p); if (time < p.calm) return;
   if (p.place || p.trip || (p.hop && time < p.hop.t0 + p.hop.D * .85)) return;
   const o = nextUp(p), t = dueIn(p), real = o && o.k !== 'lure';
   if (time < p.tired) { // đang mệt mà còn nhảy thì mệt thêm
@@ -45,18 +63,20 @@ const ripple = (p, d, k = 1) => rings.push({p, d, at: time, k});
 function splash(p, n) { const z = frogs(), x = frogX(p), y = laneY(p) + 14 * z; for (let i = 0; i < n; i++) bits.push({x: x + (Math.random() - .5) * 90 * z, y, vx: (Math.random() - .5) * 260 * z, vy: -(160 + Math.random() * 300) * z, r: (4 + Math.random() * 7) * z, c: i % 3 ? '#d9f6ff' : '#8fdcf0', t: .9, g: 900 * z}); }
 function runPlay(dt) {
   const c = TRACKS[opts.set], top = leadD(), kid = opts.boost && !solo() ? shortest() : null, ease = k => 1 - Math.exp(-dt * k);
-  if (away() && players.every(p => !p.trip && !p.hop)) return; // bé đi đâu đó thì lá sen đứng đợi
+  if (away() && players.every(p => !p.trip && !p.hop && !p.fly)) return; // bé đi đâu đó thì lá sen đứng đợi
   for (const p of players) {
     const o = nextUp(p), q = p.trip, real = o && o.k !== 'lure';
     if (p.hop && time > p.hop.t0 + p.hop.D) { p.hop = null; p.landAt = time; ripple(p, p.dist); splash(p, 4); }
-    if (q) { // đang trên đường sang lá kế tiếp: bay qua, hoặc rơi xuống nước rồi bơi qua
+    if (p.fly) flyStep(p);
+    else if (q) { // đang trên đường sang lá kế tiếp: bay qua, hoặc rơi xuống nước rồi bơi qua
       const f = clamp((time - q.t0) / q.D, 0, 1); p.dist = lerp(q.a, q.b, q.k === 'leap' ? f : ease3(clamp((f - .14) / .64, 0, 1)));
       if (q.k === 'fall' && !q.up && f > .8) { q.up = true; splash(p, 8); sfx.jump(1); }
       if (f >= 1) {
         p.trip = null; p.next++; p.stuck = 0; p.landAt = time; p.v = speed(p) * (q.k === 'leap' ? 1 : .6); ripple(p, p.dist, 1.3); splash(p, 7);
         if (q.k === 'leap') {
-          p.good++; p.streak++; sfx.star(p.good); sfx.great(); cheer(p, 12); word(p, p.good % 10 === 0 ? praise(p.good) : p.streak > 1 ? T('onBeat')[p.streak % 2 + 1] : T('r_over'), '#ffe27a'); if (p.good % 2 === 0 && p.ducks.length < 8) p.ducks.push({d: p.dist - 480});
+          p.good++; p.streak++; p.row4++; sfx.star(p.good); sfx.great(); cheer(p, 12); word(p, p.good % 10 === 0 ? praise(p.good) : p.streak > 1 ? T('onBeat')[p.streak % 2 + 1] : T('r_over'), '#ffe27a'); if (p.good % 2 === 0 && p.ducks.length < 8) p.ducks.push({d: p.dist - 480});
           if (solo()) { const n = $('count'); n.textContent = p.good; n.classList.remove('pop'); void n.offsetWidth; n.classList.add('pop'); if (p.good % 10 === 0) sayNumber(p.good); else if (p.streak % 3 === 0) say(l => pick(LANG[l].onBeat.slice(1)), 1); }
+          if (p.row4 >= 4) callFly(p);
         }
       }
     } else {
@@ -65,6 +85,7 @@ function runPlay(dt) {
       if (real) {
         const t = dueIn(p);
         if (solo() && p.cue !== o && t < OPEN + .22) { p.cue = o; sfx.beep(1); if (opts.set === 'easy' && time > p.tired) sayKey('goNow', 3); } // báo sớm hơn một chút vì bé cần thời gian phản ứng
+        else if (solo() && o.twin === 1 && p.told !== o && t < 2.9) { p.told = o; sayKey('r_two', 2); word(p, '×2', '#ffe27a'); }
         else if (solo() && opts.set === 'easy' && p.next < 3 && p.told !== o && t < 2.7 && t > 1.9) { p.told = o; sayKey('r_wait', 1); }
         if (p.dist >= o.d) { // lá mắc vào vật cản
           p.dist = o.d; if (!p.stuck) { p.wob = .8; ripple(p, o.d + PAD); o['bump' + p.i] = time; } p.stuck += dt;
@@ -77,7 +98,7 @@ function runPlay(dt) {
     if (p.dist >= run.len && !p.place) { p.place = ++run.rank; p.homeAt = time; if (p.place === 1) run.firstAt = time; sfx.great(); sfx.jump(3); cheer(p, 24); if (!solo()) say(l => p.place === 1 ? LANG[l].win(LANG[l]['c' + p.i]) : LANG[l].onBeat[1], 2); }
   }
   if (!run.near && run.len - top < c.v * 3) { run.near = true; sayKey('nearly', 1); }
-  if (players.every(p => p.place) ? time - run.firstAt > (solo() ? .9 : 1.6) : run.firstAt && time - run.firstAt > 12) return arrive();
+  if (run.firstAt && time - run.firstAt > (solo() ? .9 : 1.8)) return arrive(); // một người về tới nhà là xong
   if (!solo()) callLeader();
 }
 function runStars() { const r = players[0].good / run.n; return r >= .8 ? 3 : r >= .5 ? 2 : 1; }
@@ -86,7 +107,7 @@ function runLand() {
   if (solo()) { sayKey(run.stars > 1 ? 'r_final' : 'r_again', 4); const all = Object.keys(TRACKS); run.nextSet = all[(all.indexOf(opts.set) + 1) % all.length]; } else say(l => LANG[l].win(LANG[l]['c' + run.podium[0].i]), 4);
 }
 function runAgain() { if (run.nextSet && solo()) { opts.set = run.nextSet; persist(); paintTexts(); } begin(); runIntro(); }
-function runGuide() { const p = players[0]; if (!solo() || p.place) return tell(''); tell(p.trip ? '' : time < p.tired ? T('r_rest') : isGo(p) ? T('goNow') : T('r_wait')); }
+function runGuide() { const p = players[0]; if (!solo() || p.place) return tell(''); if (p.fly) return tell(T('r_fly'), '', 'jump'); tell(p.trip ? '' : time < p.tired ? T('r_rest') : isGo(p) ? T('goNow') : T('r_wait')); }
 function runUpdate(dt) {
   const at0 = ['home', 'find', 'ready', 'intro', 'count'].includes(state);
   run.day = lerp(run.day || 0, at0 ? .05 : clamp(leadD() / (run.len || 1), 0, 1) * .95, 1 - Math.exp(-dt * 1.4)); pondX = state === 'home' ? time * 14 : Math.max(...players.map(p => p.cam || 0)) * .9;
@@ -154,11 +175,19 @@ function lane(p, W, z, day, night) {
     if (go) { const a = x0, b = X(next.to), h = (128 + (next.to - p.dist) * .1) * z * tallness(); for (let i = 0; i < 9; i++) { const f = (i + (time * 1.6) % 1) / 9; if (f > .1) { const r = (4 + 4 * f) * z; el(lerp(a, b, f), y - 40 * z - 4 * f * (1 - f) * h + 34 * z * f, r + 2.5 * z, r + 2.5 * z, '#1f6f3a'); el(lerp(a, b, f), y - 40 * z - 4 * f * (1 - f) * h + 34 * z * f, r, r, '#fff27a'); } } } // đường chấm chỉ chỗ ếch sắp nhảy tới
   } else if (state === 'home') { const a = x0 + 205 * z, b = x0 + 420 * z; at(a, w, z, () => BLOCKS.turtle(time)); at(b, w, z, () => pad(1)); at(b + 4 * z, w - 8 * z, z * .9, () => lotus(0, 0, 1, 1)); }
   // lá sen chở ếch
-  const air = q ? 1 : 0, dip = Math.exp(-(time - p.landAt) * 5) * Math.sin((time - p.landAt) * 16) * 9, tired = time < p.tired && state === 'play', jam = p.stuck && !q ? Math.sin(time * 34) * .035 : 0;
+  const air = q || p.fly ? 1 : 0, dip = Math.exp(-(time - p.landAt) * 5) * Math.sin((time - p.landAt) * 16) * 9, tired = time < p.tired && state === 'play', jam = p.stuck && !q ? Math.sin(time * 34) * .035 : 0;
   if (!air) at(x0, w + (dip + Math.sin(time * 2 + p.i) * 1.6) * z, z, () => pad(p.next), Math.sin(time * 1.5 + p.i) * .012 + (tired ? Math.sin(time * 8) * .05 : 0) + jam);
   if (state !== 'home' && roomy()) p.ducks.forEach((k, i) => { const dx = x0 + (k.d - p.dist) * z; if (see(dx, 60)) { g.globalAlpha = .5; el(dx, w + 35 * z, 42 * z, 8 * z, '#e6fbff'); g.globalAlpha = 1; at(dx, w + 22 * z, z * .92, () => duckling(0, 0, time + i, state === 'end')); } }); // vịt con bơi theo sau, ở phía gần người xem nên đi vòng qua trước mặt vật cản
-  if (q && q.k === 'fall') swim(p, (time - q.t0) / q.D, x0, y, z); else frogDraw(p, z, dip);
+  bugsDraw(p, x0, y, z); if (q && q.k === 'fall') swim(p, (time - q.t0) / q.D, x0, y, z); else frogDraw(p, z, dip);
 }
+function bugsDraw(p, x0, y, z) { // đom đóm bay quanh lúc chuồn chuồn cõng ếch
+  const q = p.fly; if (!q) return; for (const b of q.bugs) { const x = x0 + (b.d - p.dist) * z, v = y - (b.h + 60) * z * tallness() + Math.sin(time * 4 + b.d) * 8 * z, f = b.got ? (time - b.got) / .22 : 0; if (f >= 1 || x < -60 || x > view.w + 60) continue;
+    if (b.got) { const mx = x0 + 8 * z, my = y - (hopY(p) + 78) * z, k = Math.min(1, f * 2); line('#f2788c', 8 * z, mx, my, lerp(mx, x, k), lerp(my, v, k)); el(lerp(mx, x, k), lerp(my, v, k), 9 * z, 9 * z, '#f2788c'); } if (f < .5) at(x, v, z * 1.35, () => snack(time + b.d, 1)); }
+}
+function dragonfly(x, y, s, t) { at(x, y, s, () => { // chuồn chuồn cõng ếch
+  const w = Math.sin(t * 46) * .32; for (const [dx, a, l] of [[-2, -.5, 92], [10, .1, 84]]) for (const m of [-1, 1]) { g.globalAlpha = .72; el(dx + m * l * .52, -16 + m * 0 + a * 22, l * .56, 13, '#d9f6ff', m * (a + w)); g.globalAlpha = 1; }
+  line('#1f7fa8', 17, 8, -4, -70, 6, -132, 22); for (let i = 0; i < 5; i++) el(-30 - i * 23, 1 + i * 4.6, 5, 8, '#7fe3ff'); el(16, -6, 25, 20, '#2f9fd0'); el(46, -10, 22, 20, '#2f9fd0'); for (const m of [0, 1]) { el(48 + m * 14, -19, 11, 13, '#fff'); el(52 + m * 14, -18, 5.5, 7, '#16243b'); } line('#16243b', 3, 44, 1, 52, 5, 60, 0);
+  for (const m of [4, 24]) line('#1f7fa8', 5, m, 10, m - 4, 30, m + 4, 44); }); }
 function dock(x, w, z, night) { // cầu gỗ và nhà sàn: tới đây là ếch về tới nhà
   at(x, w, z, () => {
     g.globalAlpha = .4; el(205, 12, 230, 18, '#0f3d33'); g.globalAlpha = 1; for (const q of [18, 130, 250, 372]) { box(q - 8, -36, 16, 56, 5, '#6b4632'); g.globalAlpha = .6; el(q, 18, 17, 5, '#e6fbff'); g.globalAlpha = 1; }
@@ -183,6 +212,7 @@ function frogDraw(p, z, dip = 0) {
   if (!leap) { g.globalAlpha = .2; el(x, y0 + 5 * s, 54 * s, 9 * s, '#0f3d33'); g.globalAlpha = 1; }
   drawFrog(x, y, {air: up > 12 || leap || step > 16 ? 1 : 0, sx: s * (1 + sq), sy: s * (1 - sq), rot: (q ? lerp(-.2, .26, f) : 0) + Math.sin(p.wob * 17) * p.wob * .14, t: time + p.i, wave: !party && !leap && state !== 'play', look: state === 'play' && !party ? 1 : 0});
   if (!solo() && state !== 'home') scarf(p, x, y, s);
+  if (p.fly) dragonfly(x - 6 * s, y - 170 * s, s * 1.15, time);
   if (tired) for (let i = 0; i < 3; i++) { const f = (time * .8 + i / 3) % 1; g.globalAlpha = 1 - f; el(x + (66 + f * 34) * s, y - (92 + f * 46) * s, (7 + f * 9) * s, (6 + f * 7) * s, '#fff'); g.globalAlpha = 1; }
   if (state === 'play' && !p.place && !up && !q) sign(solo() ? x : x - 104 * s, y0 - (solo() ? 196 : 24) * s, solo() ? 31 : 34 * s, tired ? 'rest' : go ? 'go' : 'wait'); // nhiều người thì biển nằm sau lưng ếch, không đè làn trên
   const best = !solo() && (state === 'end' ? p.place === 1 : state === 'play' && p.dist > 400 && players.every(q => q === p || q.dist < p.dist - 30)); if (best) crown(x, y - 146 * s, .8);

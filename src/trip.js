@@ -1,5 +1,5 @@
 /* ───── Thám hiểm: một kiểu chơi của Phi công nhí ─────
-   Sao nhí bị lạc, bé bay từ sân bay qua một vùng trời rồi ra vũ trụ, tới ngã rẽ thì nghiêng người chọn đường, tìm đủ sao nhí rồi đưa về với sao mẹ.
+   Sao nhí bị lạc, bé bay từ sân bay qua một vùng trời rồi ra vũ trụ, tới ngã rẽ thì bước sang một bên để chọn đường, tìm đủ sao nhí rồi đưa về với sao mẹ.
    Đường bay ghép ngẫu nhiên từ các đoạn ngắn; thứ chụp được dán vào sổ, lưu ở saved.book. Hình vẽ nằm trong lands.js */
 const TRIP = () => DODGE && opts.course === 'trip', ALBUM = Object.values(LANDS).flatMap(l => l.photos);
 const trip = {salt: 0, phase: 'go', leg: -1, land: '', tone: 0, seen: [], moves: [], items: [], babies: 0, shots: [], from: 0, to: 0, gates: null, warp: null, event: null, card: null, mom: 0, hello: -9, tips: 0, gifts: 0, giftAt: 0, trips: 0};
@@ -51,7 +51,7 @@ function tripPlay(dt) {
   if (trip.phase === 'fork') want = forkPlay(p, dt);
   if (trip.phase === 'warp') want = 1.1;
   if (trip.event) want = eventPlay(p, dt);
-  if (since < .5) want = .12;
+  if (since < .5) want = .12; if (!trip.event) want *= keepPlace(p, dt);
   p.v = lerp(p.v, want, ease(since < .5 ? 14 : want < .5 ? 5 : 2.2)); p.alt += p.v * CRUISE * dt; if (p.push < .25 && p.v > .5) p.push = .25 + (p.v - 1) * .8;
   if (trip.gifts && time > trip.giftAt) { trip.gifts--; trip.giftAt = time + .16; scoop(p); }
   if (trip.card && time - trip.card.at > 3) trip.card = null;
@@ -78,7 +78,7 @@ function meet(it, p, dt, since) { // gặp từng thứ trên đường
     if (Math.abs(rel) < .6 && near < .6) { it.off = true; trip.babies++; p.starAt = time; cheer(p, 22); sfx.great(); sayKey('x_got', 3); }
     else if (rel < -1) { it.d = p.alt + 7; it.told = false; trip.to = Math.max(trip.to, it.d + 3); } // lỡ mất thì sao nhí bay vòng lại, không bao giờ mất hẳn
   } else if (it.k === 'event' && rel < 0) {
-    it.off = true; Object.assign(p.b, {hold: 0, claps: 0, jumps: 0, steps: 0, stand: null, key: false}); trip.event = {move: it.move, at: time, part: 0, done: 0, again: false}; sayKey('x_' + it.move, 3); sfx.beep(0);
+    it.off = true; Object.assign(p.b, {hold: 0, claps: 0, jumps: 0, stand: null, key: false}); trip.event = {move: it.move, at: time, part: 0, done: 0, again: false}; sayKey('x_' + it.move, 3); sfx.beep(0);
   }
 }
 function scoop(p) { p.got++; p.starAt = Math.max(p.starAt, time - .5); p.push = 1; sfx.star(p.got); cheer(p, 8); const c = $('count'); c.textContent = p.got; c.classList.remove('pop'); void c.offsetWidth; c.classList.add('pop'); }
@@ -100,7 +100,7 @@ function eventPlay(p, dt) {
   return .22;
 }
 
-/* Ngã rẽ: hai cổng có hình, nghiêng về bên nào thì bay vào cổng đó */
+/* Ngã rẽ: hai cổng có hình, bước sang bên nào thì bay vào cổng đó */
 function forkPlay(p, dt) {
   const G = trip.gates, rel = G.d - p.alt, lean = p.px < -.3 ? 0 : p.px > .3 ? 1 : -1; p.moved = time;
   if (lean !== G.lean) { G.lean = lean; G.held = 0; if (lean >= 0 && time - G.at > 1.4) { sfx.tap(lean ? 7 : 4); say(l => landName(l, G.ids[lean]), 3); } }
@@ -117,6 +117,7 @@ function tripStars() { return 0; }
 function tripLand() { trip.phase = 'end'; trip.event = trip.card = null; players[0].px = players[0].bank = 0; setState('end'); sayKey('x_final', 4); }
 function tripAgain() { begin(); tripIntro(); }
 function tripGuide() {
+  if (!trip.event && astray()) return;
   const p = players[0], e = trip.event; if (e && !e.done) return tell(T('x_' + e.move)); if (trip.phase === 'fork') return tell(T('x_fork'), '', 'tilt');
   dodgeGuide();
 }

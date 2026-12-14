@@ -1,5 +1,6 @@
-/* ───── Cầm bút vẽ: hai kiểu chơi nữa của game Hái sao, dùng chung khung camera và bàn tay với catch.js ─────
-   draw: nối các ngôi sao theo số thành hình. free: bảng vẽ ảo, nằm ở paint.js. Cuối file là chỗ treo tranh cuối ván. */
+/* ───── Họa sĩ nhí: cầm bút vẽ bằng tay không ─────
+   draw: nối các ngôi sao theo số, nối về tới ngôi đầu tiên cho kín vòng thì thành hình. free: bảng vẽ tự do, nằm ở paint.js.
+   Cả hai kiểu vẽ trên tờ giấy phóng to quanh người (paneOf, lookAt ở paint.js). Cuối file là chỗ treo tranh cuối ván. */
 const PICS = { // pts: các điểm nối theo thứ tự, trong khung từ -1 đến 1, tối đa 10 điểm vì giọng đọc có số tới 10; art: chi tiết hiện ra khi nối xong
   kite: {c: '#ff6b5e', pts: [[0, -1], [.65, -.3], [0, .62], [-.65, -.3]], art: () => { poly('#ffd23f', 0, -1, .65, -.3, 0, -.3); poly('#ffd23f', 0, .62, -.65, -.3, 0, -.3); line('#8f2f28', .03, 0, -1, 0, .62); line('#8f2f28', .03, -.65, -.3, .65, -.3); line('#2f8cff', .04, 0, .62, .34, .8, .1, 1.02); for (const [x, y] of [[.18, .76], [.2, .93]]) poly('#2f8cff', x - .1, y - .07, x - .1, y + .07, x, y, x + .1, y + .07, x + .1, y - .07, x, y); }},
   house: {c: '#ffe0a3', pts: [[-.7, -.15], [0, -.95], [.7, -.15], [.7, .85], [-.7, .85]], art: () => { poly('#e5483b', -.86, -.1, 0, -1.04, .86, -.1); box(-.16, .25, .34, .6, .04, '#8a5a34'); el(.1, .56, .03, .03, '#ffd23f'); for (const x of [-.54, .28]) { box(x, .16, .28, .28, .03, '#7fd3ff'); line('#fff', .03, x + .14, .16, x + .14, .44); line('#fff', .03, x, .3, x + .28, .3); } face(0, -.38, .55); }},
@@ -15,7 +16,7 @@ const PICS = { // pts: các điểm nối theo thứ tự, trong khung từ -1 �
   plane: {c: '#58b7ff', pts: [[0, -1], [.2, -.3], [.95, .2], [.2, .26], [.56, .9], [-.56, .9], [-.2, .26], [-.95, .2], [-.2, -.3]], art: () => { poly('#f0433a', .2, .26, .56, .9, -.56, .9, -.2, .26, 0, .62); el(0, -.52, .11, .17, '#fff'); for (const s of [-1, 1]) { el(s * .5, .02, .08, .13, '#2447d8'); el(s * .72, .13, .05, .05, '#ffd23f'); } face(0, 0, .42); }},
 };
 const face = (x, y, k) => at(x, y, k / 46, () => smile(1));
-const pencil = () => CATCH && (opts.pick === 'draw' || opts.pick === 'free'), FREE = () => CATCH && opts.pick === 'free';
+const pencil = () => ART, FREE = () => ART && opts.pick === 'free';
 const album = [];
 
 function drawBegin() {
@@ -27,39 +28,50 @@ function drawNext() {
   if (goal.round >= run.goal) return arrive();
   const id = FREE() ? 'free' : goal.list[goal.round % goal.list.length]; Object.assign(goal, {what: id, at: time, until: 1e9, done: 0, first: 0}); goal.round++; sfx.beep(0);
   if (FREE()) return paintNext();
-  for (const p of players) { const h = p.hd; Object.assign(h, {good: 0, key: false, k: 0, step: time, R: 0}); placePic(p); }
+  for (const p of players) { newSheet(p); Object.assign(p.hd, {good: 0, key: false, k: 0, step: time, pen: p.hd.pen || 0, pos: [0, 1, 2].map(() => ({on: false, u: 0, v: 0}))}); }
 }
-function placePic(p) { // hình nằm quanh người, vừa tầm với
-  const h = p.hd, W = ratio(), near = players.filter(q => q !== p).map(q => Math.abs(q.hd.c[0] - h.c[0])), R = h.R || clamp(Math.min(stream ? 1.42 * h.S : .34, Math.min(9, ...near) / 2 - .1 * h.S), .12, .42), top = h.c[1] - .18 * h.S; // đủ to để các ngôi sao nằm xa thân người: tay che trước ngực thì máy khó thấy
-  h.R = R; h.ax = clamp(h.c[0], R + .07, W - R - .07); h.ay = clamp(stream ? top : .5, R + .08, 1 - R - .08);
+const FIT = .39, dot = (p, i) => { const q = PICS[goal.what].pts, [x, y] = q[i % q.length], r = paneOf(p); return [r.w / r.h / 2 + x * FIT, .5 + y * FIT]; }; // hình nằm giữa tờ giấy; i = số điểm thì quay về ngôi đầu tiên
+
+/* Lòng bàn tay, đã lọc rung, và tay đang nắm ('down') hay xòe ('up'). Máy nhận bàn tay hụt vài nhịp thì đoán theo cổ tay, nét vẽ không bị nhảy */
+function palmTrack(m, elbow, wrist, seen, a, t, S) {
+  const x0 = wrist[0] + (wrist[0] - elbow[0]) * .3, y0 = wrist[1] + (wrist[1] - elbow[1]) * .3, off = m.off = m.off || [0, 0]; let x = x0 + off[0], y = y0 + off[1]; m.on = wrist[2] > .35 || !!seen;
+  if (seen) {
+    x = (1 - seen[0]) * a; y = seen[1]; const k = m.known ? .2 : 1; off[0] = lerp(off[0], x - x0, k); off[1] = lerp(off[1], y - y0, k); m.known = t;
+    const now = seen[2] < .56 ? 'down' : seen[2] > .72 ? 'up' : m.raw || 'up'; m.n = now === m.raw ? m.n + 1 : 1; m.raw = now; if (m.n > 1) m.grip = now; // phải giống nhau hai hình liền mới đổi
+  } else if (m.known && t - m.known > .9) m.grip = m.raw = '';
+  if (m.on) brushTrack(m, x, y, t, S);
 }
-const dot = (p, i) => { const [x, y] = PICS[goal.what].pts[i], h = p.hd; return [h.ax + x * h.R, h.ay + y * h.R]; };
-const hands = p => [...(stream && here(p, 500) ? p.hd.hands : [{on: false}, {on: false}]), {...mouse, on: mouse.x > -1 && p === players[0]}];
+function pens(p, r) { // hai tay và con chuột, tính theo tờ giấy
+  const e = p.hd.art.eye, s = stage(), A = r.w / r.h, list = p.hd.hands.map(m => stream && here(p, 500) && m.on && e ? {on: true, u: (m.x - e.x) / e.h, v: (m.y - e.y) / e.h} : {on: false}); for (const m of list) if (m.on && (m.v > 1.15 || m.v < -.2 || m.u < -.2 || m.u > A + .2)) m.on = false; // tay buông xuống là nghỉ
+  const u = (s.x + mouse.x * s.h - r.x) / r.h, v = (s.y + mouse.y * s.h - r.y) / r.h; return [...list, {on: mouse.x > -1 && u > 0 && u < A && v > 0 && v < 1, u, v}];
+}
 
 function drawPlay(dt) {
   if (goal.done) { if (time > goal.done && (!talking() || time > goal.done + 2.5)) drawNext(); return; }
   if (FREE()) return paintStep(dt);
   const n = PICS[goal.what].pts.length;
   for (const p of players) {
-    const h = p.hd; if (h.good) continue;
-    const off = h.c[0] - h.ax, slack = .9 * h.S; if (stream && Math.abs(off) > slack) h.ax = clamp(h.ax + (off - Math.sign(off) * slack) * Math.min(1, dt * 2), h.R + .07, ratio() - h.R - .07); // bé đi sang bên thì hình trôi theo
-    const [x, y] = dot(p, h.k), slow = clamp((time - h.step - 8) / 10, 0, 1), reach = inkR(p) * (1 + slow * .5) + h.S * (.2 + slow * .25), hs = hands(p); // lâu quá chưa với tới thì ngôi sao to dần cho dễ chạm
-    const far = hs.map(m => m.on ? Math.hypot(m.x - x, m.y - y) : 9), best = far.indexOf(Math.min(...far)); if (!hs[h.pen || 0].on || far[best] < far[h.pen || 0] - .5 * h.S) h.pen = best; // bút nằm ở tay gần ngôi sao hơn
-    if (!(h.key || (far[best] < reach && time - h.step > .18))) continue;
-    h.key = false; h.k++; h.step = lastJump = nagAt = time; sfx.star(h.k); sparkle(x, y, 10); if (solo()) say(() => String(h.k), 2); if (solo()) p.alt = goal.round - 1 + h.k / n;
-    if (h.k < n) continue;
+    const h = p.hd, r = paneOf(p); lookAt(p, r, dt);
+    pens(p, r).forEach((m, i) => { const c = h.pos[i]; if (m.on) { const k = c.on && i < 2 ? 1 - Math.exp(-dt * 22) : 1; c.u = lerp(c.u, m.u, k); c.v = lerp(c.v, m.v, k); } c.on = m.on; });
+    if (h.good) continue;
+    const [x, y] = dot(p, h.k), slow = clamp((time - h.step - 7) / 9, 0, 1), reach = .078 + slow * .06, far = h.pos.map(c => c.on ? Math.hypot(c.u - x, c.v - y) : 9), best = far.indexOf(Math.min(...far)); // lâu quá chưa với tới thì ngôi sao to dần cho dễ chạm
+    if (!h.pos[h.pen].on || far[best] < reach) h.pen = best; // bút nằm yên ở một tay; tay kia chạm đúng ngôi sao thì bút mới chuyển sang
+    if (!(h.key || (far[h.pen] < reach && time - h.step > .12))) continue;
+    h.key = false; h.k++; h.step = lastJump = nagAt = time; sfx.star(h.k); sparkAt(p, x, y, 10); if (solo()) p.alt = goal.round - 1 + h.k / (n + 1);
+    if (h.k <= n) { if (solo()) h.k < n ? say(() => String(h.k), 2) : sayKey('d_close', 2); continue; } // còn phải nối về ngôi đầu tiên
     h.good = time; const quick = !goal.first || time - goal.first < .35, pts = solo() ? 1 : quick ? 2 : 1; if (!goal.first) { goal.first = time; goal.until = time + 12; }
-    p.pts += pts; if (solo()) tally(p.pts); else { p.alt += pts / 2; word(p, '+' + pts, pts > 1 ? '#ffe27a' : '#9dffb9'); } sfx.great(); for (let i = 0; i < n; i++) sparkle(...dot(p, i), 5);
+    p.pts += pts; if (solo()) tally(p.pts); else { p.alt += pts / 2; word(p, '+' + pts, pts > 1 ? '#ffe27a' : '#9dffb9'); } sfx.great(); for (let i = 0; i < n; i++) sparkAt(p, ...dot(p, i), 5);
   }
   if (players.every(p => p.hd.good) || time > goal.until) { album.push({id: goal.what}); goal.done = time + 2.2; sfx.win(); say(l => LANG[l].d_pic(LANG[l]['o_' + goal.what]), 3, 'f_done'); if (!solo()) callLeader(); }
 }
-const inkR = p => clamp(p.hd.S * .3, .036, .056);
+const paneMid = p => { const r = paneOf(p); return r.x + r.w / 2; };
+const sparkAt = (p, u, v, n) => { const r = paneOf(p), s = stage(); sparkle((r.x + u * r.h - s.x) / s.h, (r.y + v * r.h - s.y) / s.h, n); };
 const tally = n => { const c = $('count'); c.textContent = n; c.classList.remove('pop'); void c.offsetWidth; c.classList.add('pop'); };
 const sparkle = (x, y, n) => { for (let i = 0; i < n; i++) { const a = Math.random() * TAU, v = 80 + Math.random() * 190; bits.push({x: toX(x), y: toY(y), vx: Math.cos(a) * v, vy: Math.sin(a) * v, r: 5 + Math.random() * 6, c: pick(['#ffc21f', '#fff', '#7fe0a0', '#ff7db0']), t: .6, g: 160, star: i % 2}); } };
 
 function drawGuide() {
-  if (FREE()) return paintGuide(); const back = players.some(p => p.near) ? T('back') : '';
-  if (goal.done) tell(T('d_pic', T('o_' + goal.what))); else tell(solo() ? T('d_touch', players[0].hd.k + 1) : T('d_tip'), back);
+  if (FREE()) return paintGuide(); const back = players.some(p => p.near) ? T('back') : '', p = players[0].hd;
+  if (goal.done) tell(T('d_pic', T('o_' + goal.what))); else tell(!solo() ? T('d_tip') : p.k === PICS[goal.what].pts.length ? T('d_close') : T('d_touch', p.k + 1), back);
 }
 
 /* ───── Vẽ ───── */
@@ -69,16 +81,17 @@ function drawPic(id, x, y, R, lit = 1) { // hình đã nối xong, có màu
 }
 function penAt(x, y, k, c, left) { at(x, y, k, () => { // đầu bút ở (0, 0), thân bút chếch xuống phía tay cầm
   g.rotate(left ? .65 : -.65); box(-14, 24, 28, 92, 5, '#fff'); poly('#fff', -14, 27, 0, -5, 14, 27); box(-10, 28, 20, 66, 2, c); box(-10, 28, 7, 66, 2, '#ffffff55'); box(-10, 94, 20, 8, 1, '#c9d2ea'); box(-10, 101, 20, 12, 5, '#ff9cb4'); poly('#f3cf9c', -10, 29, 0, 2, 10, 29); poly(c, -4, 12, 0, 0, 4, 12); }); }
-function inkDraw(p, s) { // phần bút và nét vẽ của một người, gọi từ catchDraw
-  const h = p.hd, k = s.h; if (state !== 'play' || !goal.what) return;
-  const q = PICS[goal.what], n = q.pts.length, P = i => { const [x, y] = dot(p, i); return [toX(x), toY(y)]; }, ink = solo() ? '#ff5a8a' : p.c, stroke = (a, b, f = 1) => { const e = [lerp(a[0], b[0], f), lerp(a[1], b[1], f)]; line('#fff', 19, ...a, ...e); line(ink, 11, ...a, ...e); };
-  if (h.good) { const f = time - h.good, b = 1 + Math.exp(-f * 4) * Math.sin(f * 14) * .16; if (f < .35) { for (let i = 1; i < n; i++) stroke(P(i - 1), P(i)); stroke(P(n - 1), P(0), f / .35); } else drawPic(goal.what, toX(h.ax), toY(h.ay), h.R * k * b); return; }
-  const r = inkR(p) * k, next = P(h.k), hs = hands(p), m = hs[h.pen || 0];
-  if (h.k) { const a = P(h.k - 1); for (let i = 0; i < 7; i++) { const f = (i + (time * 1.3) % 1) / 7; el(lerp(a[0], next[0], f), lerp(a[1], next[1], f), 4.5, 4.5, '#fff27a'); } } // chấm chạy chỉ đường tới ngôi sao kế tiếp
-  for (let i = 1; i < h.k; i++) stroke(P(i - 1), P(i)); if (h.k && m && m.on) stroke(P(h.k - 1), [toX(m.x), toY(m.y)]);
-  for (let i = n; i--;) { const [x, y] = P(i); if (i < h.k) { el(x, y, r * .5, r * .5, '#fff'); el(x, y, r * .34, r * .34, ink); continue; }
-    const on = i === h.k, z = on ? r * (1.3 + Math.sin(time * 6) * .12 + clamp((time - h.step - 8) / 10, 0, 1) * .5) : r * .82; g.globalAlpha = on ? 1 : .72; if (on) { g.globalAlpha = .4; el(x, y, z * 1.55, z * 1.55, '#fff'); g.globalAlpha = 1; } star(x, y, z * 1.16, '#fff'); star(x, y, z, on ? '#ffc21f' : '#b9c4ec'); text(String(i + 1), x, y + z * .4, z * 1.08, '#141a45', '#fff'); g.globalAlpha = 1; }
-  if (m && m.on) penAt(toX(m.x), toY(m.y), clamp(h.S * k / 130, .6, 1.15), ink, (h.pen || 0) === 0);
+function inkDraw(p, r) { // hình đang nối của một người, gọi từ paintDraw
+  const h = p.hd; if (state !== 'play' || !goal.what || !h.pos) return;
+  const q = PICS[goal.what], n = q.pts.length, P = i => { const [u, v] = dot(p, i); return [r.x + u * r.h, r.y + v * r.h]; }, ink = solo() ? '#ff5a8a' : p.c, stroke = (a, b) => { line('#fff', 21, ...a, ...b); line(ink, 13, ...a, ...b); };
+  if (h.good) { const f = time - h.good, b = 1 + Math.exp(-f * 4) * Math.sin(f * 14) * .16; drawPic(goal.what, r.x + r.w / 2, r.y + r.h / 2, FIT * r.h * b, clamp(f * 4, 0, 1)); return; }
+  const z = .05 * r.h, next = P(h.k), c = h.pos[h.pen], tip = [r.x + c.u * r.h, r.y + c.v * r.h], closing = h.k === n;
+  g.globalAlpha = .3; for (let i = 0; i < n; i++) line('#8d99c9', 4, ...P(i), ...P(i + 1)); g.globalAlpha = 1; // nét mờ cho thấy hình sẽ khép kín
+  if (h.k) { const a = P(h.k - 1); for (let i = 0; i < 7; i++) { const f = (i + (time * 1.3) % 1) / 7; el(lerp(a[0], next[0], f), lerp(a[1], next[1], f), 6, 6, '#141a45'); el(lerp(a[0], next[0], f), lerp(a[1], next[1], f), 4.5, 4.5, '#ffd23f'); } } // chấm chạy chỉ đường tới ngôi sao kế tiếp
+  for (let i = 1; i < h.k; i++) stroke(P(i - 1), P(i)); if (h.k && c.on) stroke(P(h.k - 1), tip);
+  for (let i = n; i--;) { const [x, y] = P(i), on = i === h.k % n && (h.k < n || closing); if (i < h.k && !on) { el(x, y, z * .55, z * .55, '#fff'); el(x, y, z * .38, z * .38, ink); continue; }
+    const w = on ? z * (1.3 + Math.sin(time * 6) * .12 + clamp((time - h.step - 7) / 9, 0, 1) * .6) : z * .85; if (on) { g.globalAlpha = .45; el(x, y, w * 1.6, w * 1.6, '#ffe27a'); g.globalAlpha = 1; } star(x, y, w * 1.2, '#141a4533'); star(x, y, w * 1.12, '#fff'); star(x, y, w, on ? '#ffc21f' : '#b9c4ec'); text(String(i + 1), x, y + w * .4, w * 1.08, '#141a45', '#fff'); }
+  if (c.on) penAt(...tip, clamp(r.h / 560, .7, 1.15), ink, h.pen === 0);
 }
 function galleryDraw(W) { // cuối ván: treo các bức tranh lên dây
   if (!album.length || (!solo() && !FREE())) return; const show = album.slice(-12), n = show.length, rows = n > 6 ? 2 : 1, cols = Math.ceil(n / rows), w = Math.min(rows > 1 ? 168 : 224, (W - (rows > 1 ? 280 : 120)) / cols - 18), h = w * .72, y0 = 206;

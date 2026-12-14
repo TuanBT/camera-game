@@ -1,10 +1,10 @@
 /* ───── Vẽ tự do: bảng vẽ ảo. Màu, cỡ nét, cục tẩy có sẵn trên màn hình, đưa tay chạm vào là chọn ─────
-   Hình camera được phóng to quanh từng người, để cả tờ giấy và mọi nút đều nằm trong tầm tay.
-   Bút: dừng tay một nhịp là đặt bút, giữ yên thêm một chút là nhấc bút. Tay vụt đi chọn màu hay buông xuống thì không để lại vệt.
+   Hình camera được phóng to quanh từng người, để cả tờ giấy và mọi nút đều nằm trong tầm tay, không phải với.
+   Bút: nắm tay (hay chỉ ngón trỏ) là vẽ, xòe bàn tay là nhấc bút. Máy nào không nhận được bàn tay thì dùng cách cũ: dừng tay một nhịp là đặt bút, giữ yên thêm là nhấc bút.
    Tọa độ trên giấy tính theo chiều cao tờ giấy: u ngang, v dọc. */
 const PAINTS = {red: '#f0433a', orange: '#ff8a1f', yellow: '#ffc21f', green: '#2fb457', blue: '#2f8cff', purple: '#9b5cf0', pink: '#ff6fb5', black: '#2b2f45', rainbow: ''};
 const WIDTHS = [.012, .025, .05], SHEET = 720; // bề rộng nét tính theo bề ngang giấy; SHEET: chiều cao giấy, tính bằng điểm ảnh
-const REACH = 4.1; // tờ giấy rộng bằng mấy lần vai: hai tay dang ra là chạm tới hai mép
+const REACH = r => r.w / r.h > 1.5 ? 3 : 2.6; // tờ giấy rộng bằng mấy lần vai: càng nhỏ thì tay càng ít phải với
 const PUT = .2, LIFT = .62, DOT = .95; // giây giữ yên để đặt bút, để nhấc bút, và để nhấc bút khi chỉ chấm một chấm
 const rainbow = d => 'hsl(' + Math.round(d * 420 % 360) + ' 92% 56%)', hueOf = (a, d = time * .35) => a.rub ? '#ff9cb4' : PAINTS[a.ink] || rainbow(d);
 
@@ -17,7 +17,7 @@ function trayOf(r) { // các nút trên giấy
   WIDTHS.forEach((w, i) => list.push({id: 'w' + i, kind: 'width', i, x: A * .943, y: A * (.2 + i * .1), wait: .28}));
   list.push({id: 'rub', kind: 'rub', x: A * .057, y: A * .2, wait: .28}, {id: 'undo', kind: 'undo', x: A * .057, y: A * .31, wait: .45}, {id: 'done', kind: 'done', x: A * .057, y: A * .44, wait: 1.1}); return {R, list};
 }
-const hand0 = () => ({on: false, u: 0, v: 0, seen: -9, trail: [], down: false, still: 0, air: 0, from: null, held: false, btn: '', since: 0, used: false});
+const hand0 = () => ({on: false, wait: true, u: 0, v: 0, seen: -9, trail: [], down: false, still: 0, air: 0, from: null, held: false, btn: '', since: 0, used: false});
 function newSheet(p) {
   const r = paneOf(p), old = p.hd.art, c = document.createElement('canvas'); c.height = SHEET; c.width = Math.round(SHEET * r.w / r.h); const k = c.getContext('2d'); k.lineCap = k.lineJoin = 'round';
   p.hd.art = {ink: old ? old.ink : 'blue', size: old ? old.size : 1, rub: false, S: old ? old.S : p.hd.S, eye: old ? old.eye : null, cv: c, k, strokes: [], live: null, len: 0, done: 0, main: old ? old.main : 1, hands: [hand0(), hand0(), hand0()], hot: null, flash: {}};
@@ -30,8 +30,8 @@ function paintNext() { for (const p of players) newSheet(p); goal.tip = time; go
 /* Phóng to quanh người. Lúc đang đặt bút thì khung hình đứng yên, nhấc bút rồi mới trôi theo người. */
 function lookAt(p, r, dt) {
   const a = p.hd.art, W = ratio(), A = r.w / r.h; if (!stream) { a.eye = {x: 0, y: 0, w: A, h: 1}; a.unit = .43; return; }
-  a.S = lerp(a.S, p.hd.S, Math.min(1, dt * 2)); let w = Math.min(W, REACH * a.S), h = w / A; if (h > 1) { h = 1; w = A; }
-  const to = {x: clamp(p.hd.c[0] - w / 2, 0, W - w), y: clamp(p.hd.c[1] - (A > 1.5 ? 1.5 : 1.75) * a.S, 0, 1 - h), w, h}, e = a.eye;
+  a.S = lerp(a.S, p.hd.S, Math.min(1, dt * 2)); let w = Math.min(W, REACH(r) * a.S), h = w / A; if (h > 1) { h = 1; w = A; }
+  const to = {x: clamp(p.hd.c[0] - w / 2, 0, W - w), y: clamp(p.hd.c[1] - (A > 1.5 ? 1.15 : 1.35) * a.S, 0, 1 - h), w, h}, e = a.eye;
   if (!e || Math.abs(e.w / e.h - A) > .01) a.eye = to; else if (!a.live) { const d = Math.max(Math.abs(to.x + w / 2 - e.x - e.w / 2), Math.abs(to.y - e.y)) / a.S, z = Math.abs(w / e.w - 1); if (d > .3 || z > .12) a.glide = true; if (a.glide) { for (const f of 'xywh') e[f] = lerp(e[f], to[f], Math.min(1, dt * 3)); if (d < .05 && z < .03) a.glide = false; } }
   a.unit = a.S / a.eye.h; // một bề ngang vai, tính theo chiều cao giấy
 }
@@ -48,8 +48,8 @@ function penDown(p, c) {
   const a = p.hd.art, r = paneOf(p); for (const q of a.hands) if (q !== c && q.down) penUp(p, q, false);
   a.live = {c: a.rub ? '#000' : PAINTS[a.ink], h: Math.random(), w: WIDTHS[a.size] * r.w / r.h * (a.rub ? 1.9 : 1), rub: a.rub, pts: [[c.u, c.v, time, 0]], dry: 0}; c.down = true; c.still = 0; c.trail.length = 0; a.main = a.hands.indexOf(c); if (a.main < 2) sfx.tap(5);
 }
-function penUp(p, c, away) { // away: tay vụt đi chỗ khác, cắt bỏ đoạn đường đi đó
-  const a = p.hd.art, st = a.live; c.down = false; c.air = 0; c.from = [c.u, c.v]; c.trail.length = 0; a.live = null; if (!st) return; const P = st.pts, n = P.length;
+function penUp(p, c, away, trim = 0) { // away: tay vụt đi chỗ khác, cắt bỏ đoạn đường đi đó; trim: bỏ mấy phần giây cuối, lúc bàn tay đang xòe ra
+  const a = p.hd.art, st = a.live; c.down = false; c.air = 0; c.from = [c.u, c.v]; c.trail.length = 0; a.live = null; if (!st) return; const P = st.pts; while (trim && P.length > st.dry + 2 && time - P.at(-1)[2] < trim) P.pop(); const n = P.length;
   if (away && !st.rub && n > 3) { // chỗ kết thúc thật là lúc tay chậm nhất ngay trước khi vụt đi
     const fast = i => Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]) / Math.max(.008, P[i][2] - P[i - 1][2]); let i0 = n - 1, top = 0, at0 = n - 1; while (i0 > 1 && P[n - 1][2] - P[i0 - 1][2] < 1.1) i0--;
     for (let i = Math.max(1, i0); i < n; i++) { const v = fast(i); if (v > top) { top = v; at0 = i; } } let cut = at0, low = 1e9; for (let i = at0; i >= Math.max(1, i0); i--) { const v = fast(i); if (v < low) { low = v; cut = i; } }
@@ -79,12 +79,12 @@ function handStep(p, c, i, r, dt) {
   if (i < 2) { const m = p.hd.hands[i], e = a.eye; on = !!stream && here(p, 500) && m.on && !!e; if (on) { u = (m.x - e.x) / e.h; v = (m.y - e.y) / e.h; low = m.y > p.hd.c[1] + (c.down ? 1.65 : 1.15) * a.S; } } // tay buông xuống là nghỉ
   else { u = (s.x + mouse.x * s.h - r.x) / r.h; v = (s.y + mouse.y * s.h - r.y) / r.h; on = mouse.x > -1 && u > -.02 && u < A + .02 && v > -.02 && v < 1.02; press = mouse.down; }
   if (on && i < 2 && (u < -.12 || u > A + .12 || v < -.12 || v > 1.12)) low = true;
-  if (!on || low) { if (c.down && (low || time - c.seen > .35)) penUp(p, c, low); if (low || time - c.seen > .35) { c.on = false; c.btn = ''; c.air = 0; c.trail.length = 0; c.from = null; } return; }
+  if (!on || low) { if (c.down && (low || time - c.seen > .35)) penUp(p, c, low); if (low || time - c.seen > .35) { c.on = false; c.wait = true; c.btn = ''; c.air = 0; c.trail.length = 0; c.from = null; } return; }
   u = clamp(u, 0, A); v = clamp(v, 0, 1); const k = i > 1 || !c.on ? 1 : 1 - Math.exp(-dt * 24); c.u = lerp(c.u, u, k); c.v = lerp(c.v, v, k); c.on = true; c.seen = time;
   // nút bấm
   const tray = trayOf(r); let best = null, near = 1e9; for (const b of tray.list) { if (a.done && b.kind !== 'done') continue; const d = Math.hypot(b.x - c.u, b.y - c.v) * (b.id === c.btn ? .8 : 1); if (d < near) { near = d; best = b; } }
   if (best && near < tray.R * (i > 1 ? 1.2 : 1.4) && !(c.down && i > 1)) {
-    if (c.down) penUp(p, c, true); if (c.btn !== best.id) { c.btn = best.id; c.since = time; c.used = i > 1 && press; } c.air = 0; c.trail.length = 0; c.from = null; const dead = best.kind === 'done' && !a.done && a.len < .25;
+    c.wait = true; if (c.down) penUp(p, c, true); if (c.btn !== best.id) { c.btn = best.id; c.since = time; c.used = i > 1 && press; } c.air = 0; c.trail.length = 0; c.from = null; const dead = best.kind === 'done' && !a.done && a.len < .25;
     if (i > 1 ? press && !c.was : !c.used && !dead && time - c.since > best.wait) { c.used = true; if (!dead) pressPot(p, best); } if (i < 2 && !c.used && !dead) a.hot = {id: best.id, f: (time - c.since) / best.wait}; c.was = press; return;
   }
   c.btn = ''; if (a.done) { c.was = press; return; }
@@ -92,13 +92,16 @@ function handStep(p, c, i, r, dt) {
   else {
     c.trail.push([c.u, c.v, time]); while (c.trail.length && time - c.trail[0][2] > 1.3) c.trail.shift();
     let j = c.trail.length - 1; const tol = (c.down ? .075 : .1) * U; while (j >= 0 && Math.hypot(c.trail[j][0] - c.u, c.trail[j][1] - c.v) < tol) j--; c.still = time - (c.trail[j + 1] ? c.trail[j + 1][2] : time); // đã giữ yên bao lâu
-    if (!c.down) {
+    const grip = p.hd.hands[i].grip; c.grip = grip;
+    if (grip === 'up') { c.wait = false; if (c.down) { penUp(p, c, false, .1); sfx.tap(-3); } }
+    else if (grip) { if (!c.down && !a.hands[1 - i].down && near > tray.R * 1.7 && (!c.wait || c.still > .3)) { c.wait = false; penDown(p, c); } } // vừa chọn màu hay vừa đưa tay lên thì dừng một nhịp mới đặt bút, kẻo kéo theo một vệt
+    else if (!c.down) {
       c.air += dt; if (c.from && Math.hypot(c.u - c.from[0], c.v - c.from[1]) > .22 * U) c.from = null; const other = a.hands[1 - i], busy = other.down && other.still < .35 && a.live && a.live.pts.at(-1)[3] > .15 * U;
       if (near < tray.R * 2.4) c.air = 0; // sát nút bấm thì chưa đặt bút, kẻo để lại chấm thừa
       else if (!busy && !c.from && v < 1 && (c.still > PUT || c.air > (c.held ? 1.25 : .75))) { if (other.down && a.live && a.live.pts.at(-1)[3] < .12 * U) { a.live = null; other.down = false; } c.held = false; penDown(p, c); }
     } else { const went = a.live.pts.at(-1)[3] > .22 * U; if (c.still > (went ? LIFT : DOT)) { c.held = true; penUp(p, c, false); sfx.tap(-3); return; } }
   }
-  if (!c.down) return; const st = a.live, L = st.pts.at(-1), d = Math.hypot(c.u - L[0], c.v - L[1]); if (d > .0035) { st.pts.push([c.u, c.v, time, L[3] + d]); lastJump = nagAt = time; }
+  if (!c.down) return; const st = a.live, L = st.pts.at(-1), d = Math.hypot(c.u - L[0], c.v - L[1]); if (d > .0035) { st.pts.push([c.u, c.v, time, L[3] + d]); lastJump = nagAt = time; goal.drew = true; }
   if (st.rub) { if (st.pts.length - 1 > st.dry) soak(a, st, st.pts.length - 1, false); } else { let n = st.dry; while (n < st.pts.length - 2 && time - st.pts[n + 1][2] > 1.4) n++; if (n > st.dry + 40) soak(a, st, n, false); }
 }
 function paintStep(dt) {
@@ -110,7 +113,7 @@ function paintStep(dt) {
 }
 function paintGuide() {
   const A = players.map(p => p.hd.art); if (goal.done) return tell(T('f_done')); if (A.some(a => a.done)) return tell(T('f_wait'));
-  const len = Math.min(...A.map(a => a.len + (a.live ? a.live.pts.at(-1)[3] : 0))); tell(len < .3 ? T('f_tip') : stream && (len < 2.5 || Math.floor(time / 6) % 2) ? T('f_hold') : T('f_end'), players.some(p => p.near) ? T('back') : '');
+  const len = Math.min(...A.map(a => a.len + (a.live ? a.live.pts.at(-1)[3] : 0))); const grip = players.some(p => p.hd.hands.some(m => m.grip)); tell(len < .3 ? T(stream && handsOn ? 'f_grip' : 'f_tip') : stream && (len < 2.5 || Math.floor(time / 6) % 2) ? T(grip ? 'f_grip' : 'f_hold') : T('f_end'), players.some(p => p.near) ? T('back') : '');
 }
 
 /* ───── Hình ───── */
@@ -129,6 +132,12 @@ function trayDraw(p, r) {
     if (hot) { const rr = z * (b.kind === 'done' ? 1.5 : 1.26); g.lineCap = 'round'; g.lineWidth = q * .24; g.strokeStyle = '#ffffff'; g.beginPath(); g.arc(x, y, rr, 0, TAU); g.stroke(); g.lineWidth = q * .18; g.strokeStyle = '#2fb457'; g.beginPath(); g.arc(x, y, rr, -Math.PI / 2, -Math.PI / 2 + TAU * Math.min(1, hot)); g.stroke(); }
   }
 }
+function handIcon(open, x, y, s) { at(x, y, s, () => { // bàn tay xòe hoặc nắm, cho bé chưa biết chữ
+  const S = '#ffcf9e', D = '#c98650', F = open ? [[-20, -20, -30, -50], [-7, -26, -10, -62], [7, -26, 10, -61], [20, -19, 29, -48], [24, 6, 48, -14]] : [];
+  for (const [k, c] of [[17, D], [12, S]]) { for (const [x1, y1, x2, y2] of F) line(c, k, x1, y1, x2, y2); } el(0, 2, 30, 30, D); el(0, 2, 27, 27, S); if (!open) { for (const q of [-18, -6, 6, 18]) { el(q, -16, 8.5, 11, D); el(q, -15, 6.5, 9, S); } line(D, 13, -22, 8, 6, 4); line(S, 8, -22, 8, 6, 4); } }); }
+function gripHelp(r) { // nắm tay là vẽ, xòe tay là nhấc bút
+  const x = r.x + r.w / 2, y = r.y + r.h - 62, w = Math.min(380, r.w - 120), k = w / 380; at(x, y, k, () => { box(-190, -46, 380, 92, 30, '#ffffffe8'); handIcon(false, -140, 8, .78); line('#ff5a8a', 10, -92, 16, -72, -12, -52, 16, -32, -12); line('#dfe5fb', 4, 0, -30, 0, 30); handIcon(true, 50, 16, .78); brush(128, 6, .42, '#ff5a8a', false, 1); });
+}
 function paintDraw() {
   const s = stage(); for (const p of players) {
     const a = p.hd.art; if (!a) { newSheet(p); continue; } const r = paneOf(p), many = !solo(), A = r.w / r.h; if (state !== 'play' || goal.done) lookAt(p, r, 1 / 60); const e = a.eye;
@@ -136,10 +145,11 @@ function paintDraw() {
     const fin = a.done ? Math.min(1, (time - a.done) * 3) : 0;
     if (stream && video.videoWidth && e) { const H = video.videoHeight, W = ratio(); g.globalAlpha = .46 * (1 - fin); g.save(); g.translate(r.x + r.w, r.y); g.scale(-1, 1); g.drawImage(video, (W - e.x - e.w) * H, e.y * H, e.w * H, e.h * H, 0, 0, r.w, r.h); g.restore(); g.globalAlpha = 1; } // bé thấy mình mờ mờ sau tờ giấy, nét vẽ thì rõ
     g.drawImage(a.cv, r.x, r.y, r.w, r.h); if (a.live && !a.live.rub) ink(g, a.live, a.live.dry, a.live.pts.length - 1, r.h, r.x, r.y, true);
-    if (!goal.done) trayDraw(p, r);
-    if (state === 'play' && !goal.done && !a.done) a.hands.forEach((c, i) => {
+    if (!FREE()) inkDraw(p, r); else if (!goal.done) { trayDraw(p, r); if (stream && handsOn && state === 'play' && !a.done && a.len < .9) gripHelp(r); }
+    if (!solo() && !FREE()) { const x = r.x + r.w - 46, y = r.y + 46; el(x, y, 32, 29, p.c); text(String(p.pts), x, y + 14, 40, '#fff', p.d); }
+    if (FREE() && state === 'play' && !goal.done && !a.done) a.hands.forEach((c, i) => {
       if (!c.on) return; const x = r.x + c.u * r.h, y = r.y + c.v * r.h, z = clamp(a.unit * r.h / 190, .42, 1.1), other = a.hands[1 - a.main], main = i === a.main || (i > 1) || !a.hands[a.main].on; if (c.btn || !main) { const q = 15 * z; el(x, y, q * 1.5, q * 1.5, '#ffffffa0'); g.lineWidth = q * .4; g.strokeStyle = many ? p.c : '#141a45'; g.beginPath(); g.arc(x, y, q, 0, TAU); g.stroke(); return; }
-      const up = c.down ? 0 : clamp(1 - c.still / PUT, .35, 1), need = c.down && a.live ? a.live.pts.at(-1)[3] > .22 * a.unit ? LIFT : DOT : 0, f = need && i < 2 ? clamp((c.still - .2) / (need - .2), 0, 1) : 0; a.rub ? rubber(x, y - (c.down ? 0 : 12 * z), 1.15 * z) : brush(x, y, z * .92, hueOf(a, a.live ? a.live.h + a.live.pts.at(-1)[3] : undefined), i === 0, up);
+      const up = c.down ? 0 : c.grip ? 1 : clamp(1 - c.still / PUT, .35, 1), need = c.down && a.live && !c.grip ? a.live.pts.at(-1)[3] > .22 * a.unit ? LIFT : DOT : 0, f = need && i < 2 ? clamp((c.still - .2) / (need - .2), 0, 1) : 0; a.rub ? rubber(x, y - (c.down ? 0 : 12 * z), 1.15 * z) : brush(x, y, z * .92, hueOf(a, a.live ? a.live.h + a.live.pts.at(-1)[3] : undefined), i === 0, up);
       if (f) { const q = 34 * z; g.lineCap = 'round'; g.lineWidth = 9 * z; g.strokeStyle = '#ffffffd0'; g.beginPath(); g.arc(x, y, q, 0, TAU); g.stroke(); g.lineWidth = 6 * z; g.strokeStyle = '#2f8cff'; g.beginPath(); g.arc(x, y, q, -Math.PI / 2, -Math.PI / 2 + TAU * f); g.stroke(); } // vòng này khép lại là nhấc bút
     });
     g.restore();

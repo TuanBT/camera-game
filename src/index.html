@@ -34,7 +34,11 @@
   </div>
   <div class="only-catch">
     <fieldset><legend data-t="people"></legend><div data-opt="n"><button data-v="1">1</button><button data-v="2">2</button></div></fieldset>
-    <fieldset><legend data-t="pick"></legend><div data-opt="pick"><button data-v="all" data-t="pAll"></button><button data-v="color" data-t="pColor"></button><button data-v="num" data-t="pNum"></button><button data-v="draw" data-t="pDraw"></button><button data-v="free" data-t="pFree"></button></div></fieldset>
+    <fieldset><legend data-t="pick"></legend><div data-opt="pick"><button data-v="all" data-t="pAll"></button><button data-v="color" data-t="pColor"></button><button data-v="num" data-t="pNum"></button></div></fieldset>
+  </div>
+  <div class="only-art">
+    <fieldset><legend data-t="people"></legend><div data-opt="n"><button data-v="1">1</button><button data-v="2">2</button></div></fieldset>
+    <fieldset><legend data-t="pick"></legend><div data-opt="pick"><button data-v="draw" data-t="pDraw"></button><button data-v="free" data-t="pFree"></button></div></fieldset>
   </div>
   <fieldset class="by-len"><legend data-t="len"></legend><div id="len" data-opt="len"></div></fieldset>
   <fieldset class="by-legs"><legend data-t="legs"></legend><div id="legs" data-opt="legs"></div></fieldset>
@@ -64,6 +68,7 @@
 
 <script type="text/plain" id="gz-model">{{MODEL}}</script>
 <script type="text/plain" id="gz-wasm">{{WASM}}</script>
+<script type="text/plain" id="gz-hand">{{HAND}}</script>
 <script type="text/plain" id="gz-loader">{{LOADER}}</script>
 <script type="text/plain" id="voices">{{VOICES}}</script>
 <script type="text/plain" id="gz-worker">{{WORKER}}</script>

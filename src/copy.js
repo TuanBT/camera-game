@@ -1,11 +1,11 @@
 /* ───── Làm theo phi hành gia: nhìn nhân vật rồi bắt chước động tác ─────
    Đoạn này được build.mjs chèn vào game.js, dùng chung người chơi, camera, giọng đọc và hình vẽ. */
-const SETS = { // k: nơi tập; sec: thời gian chờ mỗi động tác
-  easy: {k: 4, sec: 15, list: ['up', 'wings', 'squat', 'jump', 'head', 'clap', 'wave', 'nose']},
-  mid: {k: 5, sec: 12, list: ['up', 'wings', 'squat', 'jump', 'head', 'clap', 'wave', 'nose', 'hips', 'tilt', 'freeze']},
-  hard: {k: 7, sec: 9, list: ['up', 'wings', 'squat', 'jump', 'head', 'clap', 'wave', 'nose', 'hips', 'tilt', 'freeze', 'leg', 'run']},
+const SETS = { // k: nơi tập; sec: thời gian chờ mỗi động tác. Chỉ dùng tay và đầu, vì camera thường chỉ thấy mặt và hai tay
+  easy: {k: 4, sec: 15, list: ['up', 'wings', 'head', 'clap', 'wave', 'nose', 'cheeks', 'flap']},
+  mid: {k: 5, sec: 12, list: ['up', 'wings', 'head', 'clap', 'wave', 'nose', 'cheeks', 'flap', 'tilt', 'shoulders', 'muscle', 'roof', 'punch', 'freeze']},
+  hard: {k: 7, sec: 9, list: ['head', 'clap', 'nose', 'cheeks', 'flap', 'tilt', 'shoulders', 'muscle', 'roof', 'punch', 'freeze', 'hero', 'swing', 'cross']},
 };
-const HOLD = {freeze: 2.2, leg: 1}, TIMES = {jump: 1, clap: 3, run: 6}, LEGS = {leg: 1, run: 1}; // giữ mấy giây, hoặc làm mấy lần
+const HOLD = {freeze: 2.2}, TIMES = {jump: 1, clap: 3, flap: 3, punch: 4}; // giữ mấy giây, hoặc làm mấy lần
 const move = {id: '', at: 0, until: 0, done: 0, first: 0, again: false, queue: [], pose: null};
 
 /* Hình nhân: gốc ở chân, đơn vị vẽ. e, h: khuỷu tay và bàn tay [ra ngoài, lên xuống]; f: bàn chân; low: ngồi thấp; lift: rời đất; rot: nghiêng người */
@@ -14,17 +14,22 @@ const both = (e, h, a) => fig({e: [e, e], h: [h, h], ...a});
 const POSES = {
   up: t => both([68, -208], [64 + Math.sin(t * 7) * 5, -272]),
   wings: t => both([94, -160], [142, -162 + Math.sin(t * 5) * 6]),
-  squat: t => both([72, -140], [78, -100], {low: .55 + .45 * Math.min(1, Math.abs(Math.sin(t * 2.2)) * 1.6)}),
   jump: t => { const k = Math.abs(Math.sin(t * 4.4)); return both([84, -150 - k * 30], [104, -150 - k * 90], {lift: k * 74}); },
   head: () => both([98, -214], [38, -250]),
   clap: t => both([74, -126], [lerp(5, 58, Math.abs(Math.sin(t * 6))), -142]),
   wave: t => fig({e: [[62, -122], [86, -182]], h: [[58, -86], [92 + Math.sin(t * 8) * 20, -250]]}),
   nose: () => fig({e: [[62, -122], [88, -146]], h: [[58, -86], [10, -196]]}),
-  hips: () => both([100, -124], [46, -96]),
+  cheeks: t => both([84, -136], [42 + Math.sin(t * 5) * 3, -188], {rot: Math.sin(t * 2.4) * .06}),
+  shoulders: () => both([104, -158], [46, -156]),
+  muscle: t => both([100, -160], [92 - Math.abs(Math.sin(t * 4)) * 14, -224]),
+  roof: () => both([86, -226], [14, -292]),
+  flap: t => { const k = Math.sin(t * 6); return both([92, -156 - k * 42], [142, -158 - k * 92], {lift: Math.max(0, k) * 14}); },
+  punch: t => { const k = Math.sin(t * 7), a = Math.max(0, k), b = Math.max(0, -k); return fig({e: [[78, -142 - a * 58], [78, -142 - b * 58]], h: [[70, -172 - a * 104], [70, -172 - b * 104]]}); },
+  hero: t => fig({e: [[94, -160], [66, -208]], h: [[142, -162], [66, -274 + Math.sin(t * 6) * 4]]}),
+  swing: t => { const m = Math.sin(t * 2.2) > 0 ? 1 : -1, near = [[94, -158], [142, -160]], over = [[8, -132], [-74, -156]], a = m > 0 ? over : near, b = m > 0 ? near : over; return fig({e: [a[0], b[0]], h: [a[1], b[1]], rot: m * .07}); },
+  cross: () => both([66, -124], [-26, -148]),
   tilt: t => both([94, -160], [142, -162], {rot: Math.sin(t * 2.4) * .34}),
   freeze: () => both([60, -120], [56, -84]),
-  leg: () => fig({e: [[92, -164], [92, -164]], h: [[134, -176], [134, -176]], f: [[8, 0], [34, -60]]}),
-  run: t => { const k = Math.sin(t * 9), a = Math.max(0, k), b = Math.max(0, -k); return fig({e: [[76, -124], [76, -124]], h: [[70, -110 - b * 50], [70, -110 - a * 50]], f: [[22, -a * 62], [22, -b * 62]], lift: Math.abs(k) * 8}); },
 };
 function ease2(a, b, k) { // trộn hai dáng để cử động mềm
   for (const n of ['e', 'h', 'f']) for (const s of [0, 1]) for (const i of [0, 1]) a[n][s][i] = lerp(a[n][s][i], b[n][s][i], k);
@@ -48,34 +53,39 @@ function suit({c, d}, face, q, t) { // người mặc đồ du hành
 /* Đo dáng người thật, lấy bề rộng vai làm đơn vị, nên đứng gần hay xa đều như nhau. Hình đã lật như soi gương: 0 là bên trái màn hình */
 function copyTrack(p, q, t) {
   const S = p.det.size, P = i => [(1 - q.l[i][0]) * q.a / S, q.l[i][1] / S, q.l[i][2]], pair = i => [P(i), P(i + 1)], out = (s, a, b) => (s ? 1 : -1) * (a[0] - b[0]);
-  const sh = pair(3), hp = pair(5), el2 = pair(7), wr = pair(9), tip = pair(11), kn = pair(13), an = pair(15), nose = P(0), ear = [(P(1)[0] + P(2)[0]) / 2, (P(1)[1] + P(2)[1]) / 2], b = p.b;
+  const sh = pair(3), el2 = pair(7), wr = pair(9), tip = pair(11), nose = P(0), ear = [(P(1)[0] + P(2)[0]) / 2, (P(1)[1] + P(2)[1]) / 2], b = p.b;
   const mid2 = (sh[0][1] + sh[1][1]) / 2, dist = (a, c) => Math.hypot(a[0] - c[0], a[1] - c[1]);
   b.h.push({t, y: mid2, pts: [nose, wr[0], wr[1]]}); while (t - b.h[0].t > 2600) b.h.shift();
-  b.legs = lerp(b.legs, Math.min(kn[0][2], kn[1][2], an[0][2], an[1][2]) > .5 && Math.max(q.l[15][1], q.l[16][1]) < 1.02 ? 1 : 0, .08);
   if (b.stand === null) b.stand = b.h.map(x => x.y).sort((x, y) => x - y)[b.h.length >> 1];
   const drop = mid2 - b.stand, up = [0, 1].map(s => nose[1] - wr[s][1]), side = [0, 1].map(s => out(s, wr[s], sh[s])), el3 = [0, 1].map(s => out(s, el2[s], sh[s])), was = b.h.findLast(x => t - x.t >= 300);
-  const gap = dist(wr[0], wr[1]), knee = kn[0][1] - kn[1][1], ankle = an[0][1] - an[1][1], level = (wr[1][1] - wr[0][1]) / Math.max(.5, wr[1][0] - wr[0][0]), all = f => f(0) && f(1);
+  const gap = dist(wr[0], wr[1]), level = (wr[1][1] - wr[0][1]) / Math.max(.5, wr[1][0] - wr[0][0]), all = f => f(0) && f(1), at2 = (s, pt, r) => dist(tip[s], pt) < r || dist(wr[s], pt) < r;
+  const face = s => (sh[s][1] - wr[s][1]) / Math.max(.4, sh[s][1] - nose[1]); // cổ tay cao tới đâu: 0 là ngang vai, 1 là ngang mũi
   const still = was && [nose, wr[0], wr[1]].every((x, i) => dist(x, was.pts[i]) < .16);
   b.ok = {
     up: all(s => up[s] > .35 && el2[s][1] - wr[s][1] > .45),
     wings: all(s => Math.abs(wr[s][1] - sh[s][1]) < .55 && side[s] > .8),
     tilt: all(s => side[s] > .6 && Math.abs(wr[s][1] - sh[s][1]) < 1.2) && Math.abs(level) > .24,
-    squat: drop > .62,
     head: all(s => Math.abs(wr[s][0] - ear[0]) < .95 && up[s] > -.15 && up[s] < 1.2 && el3[s] > side[s] + .12),
     wave: [0, 1].some(s => up[s] > -.15 && wr[1 - s][1] > sh[1 - s][1] + .35),
     nose: [0, 1].some(s => (dist(tip[s], nose) < .65 || dist(wr[s], nose) < .55) && up[s] < .25),
-    hips: all(s => el3[s] > .24 && side[s] < el3[s] - .08 && wr[s][1] > sh[s][1] + .65 && wr[s][1] < hp[s][1] + .35),
-    leg: Math.abs(ankle) > .4,
+    cheeks: all(s => at2(s, [P(1 + s)[0], nose[1] + .12], .52) && face(s) > .4 && el2[s][1] > wr[s][1] + .15),
+    shoulders: all(s => at2(s, sh[s], .5) && face(s) < .4 && el3[s] > -.1),
+    muscle: all(s => el3[s] > .35 && Math.abs(el2[s][1] - sh[s][1]) < .6 && el2[s][1] - wr[s][1] > .4 && side[s] > .05),
+    roof: all(s => up[s] > .35) && gap < .85,
+    hero: [0, 1].some(s => up[s] > .4 && Math.abs(wr[1 - s][1] - sh[1 - s][1]) < .55 && side[1 - s] > .7),
+    swing: [0, 1].some(s => [0, 1].every(i => out(s, wr[i], sh[s]) > .2 && wr[i][1] < sh[i][1] + .9)),
+    cross: wr[0][0] - wr[1][0] > .12 && all(s => wr[s][1] > nose[1] + .25 && wr[s][1] < sh[s][1] + 1.1),
     freeze: still,
   };
   if (b.shut) { b.edge = Math.min(b.edge, gap); if (gap > b.edge + .2) { b.shut = false; b.edge = gap; } } // hai tay vừa tách ra
   else { b.edge = Math.max(b.edge, gap); if (gap < .8 && gap < b.edge - .2) { b.shut = true; b.edge = gap; b.claps++; } } // vừa chụm lại
-  const stride = (knee + ankle) / 2; if (Math.abs(stride) > .16 && Math.sign(stride) !== b.step) { b.step = Math.sign(stride); b.steps++; } // đổi chân
+  const fl = all(s => wr[s][1] < sh[s][1] - .3) ? 1 : all(s => wr[s][1] > sh[s][1] + .3) ? -1 : 0; if (fl && fl !== b.flap) { if (fl < 0 && b.flap) b.flaps++; b.flap = fl; } // hai tay vừa đập từ trên xuống
+  for (const s of [0, 1]) { if (up[s] > .15) { if (!b.fist[s]) { b.fist[s] = true; b.punches++; } } else if (up[s] < -.35) b.fist[s] = false; } // một tay vừa đấm lên cao
   // dáng cho hình nhân có mặt của người chơi
-  const K = 70, lim = (v, m) => clamp(v, -m, m), J = (s, pt) => [38 + lim(out(s, pt, sh[s]) * K, 120), -152 + lim((pt[1] - sh[s][1]) * K, 125)], lifted = s => b.legs > .5 ? clamp(((s ? ankle : -ankle) - .18) * 60, 0, 66) : 0;
-  b.want = fig({e: [0, 1].map(s => J(s, el2[s])), h: [0, 1].map(s => J(s, wr[s])), f: [0, 1].map(s => [24, -lifted(s)]), low: clamp(drop / 1.1, 0, 1), lift: clamp(-drop * 80, 0, 90), rot: clamp(Math.atan2(sh[1][1] - sh[0][1], sh[1][0] - sh[0][0]), -.36, .36)});
+  const K = 70, lim = (v, m) => clamp(v, -m, m), J = (s, pt) => [38 + lim(out(s, pt, sh[s]) * K, 120), -152 + lim((pt[1] - sh[s][1]) * K, 125)];
+  b.want = fig({e: [0, 1].map(s => J(s, el2[s])), h: [0, 1].map(s => J(s, wr[s])), lift: clamp(-drop * 80, 0, 90), rot: clamp(Math.atan2(sh[1][1] - sh[0][1], sh[1][0] - sh[0][0]), -.36, .36)});
 }
-const bodyData = () => ({h: [], stand: null, legs: 0, ok: {}, shut: false, edge: 0, claps: 0, step: 0, steps: 0, jumps: 0, want: null, fig: fig(), hold: 0, good: 0, key: false});
+const bodyData = () => ({h: [], stand: null, ok: {}, shut: false, edge: 0, claps: 0, flap: 0, flaps: 0, fist: [false, false], punches: 0, jumps: 0, want: null, fig: fig(), hold: 0, good: 0, key: false});
 
 /* ───── Luật chơi ───── */
 function copyBegin() {
@@ -87,22 +97,21 @@ function copyIntro() { setState('intro'); const [a, b] = T('k_intro'); tell(a, b
 function copyStart() { nextMove(); }
 function nextMove() {
   if (move.round >= run.goal) return arrive();
-  const legs = !stream || players.every(p => p.b.legs > .6), fits = x => x !== move.id && (legs || !LEGS[x]) && !(x === 'jump' && move.id === 'squat'); // đứng dậy sau khi ngồi dễ bị tính nhầm là nhảy
-  const i = Math.max(0, move.queue.findIndex(fits)), last = move.id; move.id = move.queue.splice(i, 1)[0];
+  const i = Math.max(0, move.queue.findIndex(x => x !== move.id)); move.id = move.queue.splice(i, 1)[0];
   Object.assign(move, {at: time, until: time + SETS[opts.set].sec, done: 0, first: 0, again: false}); move.round++;
-  for (const p of players) { if (last !== 'squat') p.b.stand = null; Object.assign(p.b, {hold: 0, good: 0, claps: 0, steps: 0, jumps: 0, key: false}); }
+  for (const p of players) Object.assign(p.b, {stand: null, hold: 0, good: 0, claps: 0, flaps: 0, punches: 0, jumps: 0, key: false});
   sayKey('k_' + move.id, 3); sfx.beep(0);
 }
 function copyJump(p) { p.b.jumps++; if (!stream) p.b.key = true; }
 function progress(p, dt) { // 0 đến 1: đã làm được bao nhiêu phần động tác
   const b = p.b, kid = opts.boost && !solo() && p === shortest(), n = TIMES[move.id]; if (b.key) return 1;
-  if (n) return ({jump: b.jumps, clap: b.claps, run: b.steps}[move.id]) / (kid ? Math.max(1, n - 1) : n);
+  if (n) return ({jump: b.jumps, clap: b.claps, flap: b.flaps, punch: b.punches}[move.id]) / (kid ? Math.max(1, n - 1) : n);
   b.hold = b.ok[move.id] && here(p, 400) ? b.hold + dt : Math.max(0, b.hold - dt * 1.5); return b.hold / ((HOLD[move.id] || .45) * (kid ? .7 : 1));
 }
 function copyPlay(dt) {
   if (away()) move.until += dt;
   if (move.done) { if (time > move.done && (!talking() || time > move.done + 2.5)) nextMove(); return; }
-  if (time - move.at < .7) { for (const p of players) Object.assign(p.b, {claps: 0, steps: 0, jumps: 0}); return; } // chờ bé kịp nhìn động tác mới
+  if (time - move.at < .7) { for (const p of players) Object.assign(p.b, {claps: 0, flaps: 0, punches: 0, jumps: 0}); return; } // chờ bé kịp nhìn động tác mới
   for (const p of players) {
     if (p.b.good) continue; p.b.part = clamp(progress(p, dt), 0, 1); if (p.b.part < 1) continue;
     p.b.good = time; lastJump = nagAt = time; const quick = !move.first || time - move.first < .35; if (!move.first) { move.first = time; move.until = Math.min(move.until, time + 5); }

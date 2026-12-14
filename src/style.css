@@ -71,13 +71,14 @@ fieldset .row{flex:1;gap:7px}.cambtn{display:none}body.live:not([data-state=home
 body:not([data-state=home]) #stop,body.live:not([data-state=home]) #cam{display:block}
 @media(max-width:960px){#map{display:none!important}#count{font-size:80px;left:14px}#tools{right:10px;bottom:8px}[data-state=home] #full{display:none}}
 @media(max-height:700px){#home{padding-block:14px 12px}h1{font-size:34px}h1+p{margin:2px 0 9px}.go{min-height:56px;margin-top:11px}fieldset{margin-top:8px}#map canvas{width:84px;height:84px}}
-body:not([data-course=trip]) .by-legs,[data-course=trip] .by-len,body:not([data-game=dodge]) .only-dodge,body:not([data-game=copy],[data-game=run]) .only-set,body:not([data-game=catch]) .only-catch,[data-game=catch] .not-catch,[data-game=catch] .cambtn,body:not([data-game=jump],[data-game=run]) .only-sens,body:not([data-game=jump]) :is(.only-jump,.only-race,#map){display:none!important}
+body:not([data-course=trip]) .by-legs,[data-course=trip] .by-len,body:not([data-game=dodge]) .only-dodge,body:not([data-game=copy],[data-game=run]) .only-set,body:not([data-game=catch]) .only-catch,body:not([data-game=art]) .only-art,:is([data-game=catch],[data-game=art]) :is(.not-catch,.cambtn),body:not([data-game=jump],[data-game=run]) .only-sens,body:not([data-game=jump]) :is(.only-jump,.only-race,#map){display:none!important}
 body:not([data-game=jump])[data-state=play] #bubble{top:24px;bottom:auto}
-[data-game=catch]:not([data-state=find],[data-state=ready]) #cam{opacity:0;pointer-events:none}
-:is([data-pick=draw],[data-pick=free])[data-game=catch] .by-len,body:not([data-game=catch][data-pick=draw],[data-game=catch][data-pick=free]) .by-pics{display:none}
-[data-game=catch] #scene{touch-action:none}[data-opt=pick]{flex-wrap:wrap}[data-opt=pick] button{flex-basis:28%}
-[data-game=catch] #bubble{top:14px}[data-game=catch][data-state=play] #count{left:18px}
+:is([data-game=catch],[data-game=art]):not([data-state=find],[data-state=ready]) #cam{opacity:0;pointer-events:none}
+[data-game=art] .by-len,body:not([data-game=art]) .by-pics{display:none}
+:is([data-game=catch],[data-game=art]) #scene{touch-action:none}[data-opt=pick]{flex-wrap:wrap}[data-opt=pick] button{flex-basis:28%}
+:is([data-game=catch],[data-game=art]) #bubble{top:14px}:is([data-game=catch],[data-game=art])[data-state=play] #count{left:18px}
 
+[data-game=copy][data-state=play] #bubble{max-width:calc(var(--aw,94vw) - 200px)}
 [data-course=trip][data-state=play] #bubble{top:12px!important;padding-block:7px}[data-course=trip][data-state=play] #bubble b{font-size:clamp(17px,1.85vw,25px)}[data-course=trip][data-state=play] #bubble canvas{width:70px;height:70px}
 [data-opt=course]{flex-wrap:wrap}[data-opt=course] button{flex-basis:40%}
 #book{display:none;top:20px;left:calc(clamp(14px,3.5vw,56px) + 424px);right:22px;padding:12px 18px 12px;border-radius:28px}
@@ -93,14 +94,14 @@ body:not([data-game=jump])[data-state=play] #bubble{top:24px;bottom:auto}
 #games{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;border:0;padding:16px clamp(14px,3vw,48px);overflow:auto;background:#0b1040f0;color:#fff;text-align:center;outline:none;transition:background .35s,opacity .25s;animation:show .25s}
 #games[open]{display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:4px}#games::backdrop{background:none}@keyframes show{from{opacity:0}}
 #pick2{min-height:34px;font-size:clamp(19px,2vw,26px);line-height:1.3}
-#gamelist{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(12px,1.6vw,24px);width:min(1500px,100%);margin:26px 0 30px}
+#gamelist{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(14px,1.8vw,26px) clamp(20px,2.6vw,40px);width:min(1080px,100%,calc((100vh - 262px)*1.42));margin:22px 0 28px}
 #gamelist button{position:relative;display:flex;flex-direction:column;align-items:center;padding:0 0 18px;border-radius:30px;overflow:hidden;background:#fff;color:#141a45;white-space:normal;box-shadow:0 0 0 0 #ffc21f,0 10px 0 #070a2a66;transition:transform .25s,box-shadow .25s,opacity .25s}
-#gamelist canvas{display:block;width:100%;aspect-ratio:6/5}#gamelist b{padding:12px 10px 0;font-size:clamp(19px,1.85vw,29px);font-weight:800;line-height:1.1;text-wrap:balance}
+#gamelist canvas{display:block;width:100%;aspect-ratio:8/5;object-fit:cover}#gamelist b{padding:12px 10px 0;font-size:clamp(19px,1.85vw,29px);font-weight:800;line-height:1.1;text-wrap:balance}
 #gamelist small{margin-top:6px;padding:1px 12px;border-radius:12px;background:#dfe5fb;font-size:15px}#gamelist small:empty{display:none}
 #gamelist i{position:absolute;left:0;bottom:0;width:100%;height:10px;background:#ffc21f;transform:scaleX(0);transform-origin:0 50%}#gamelist .hot i{transform:scaleX(var(--k,0))}
 #gamelist button:hover{transform:translateY(-5px)}#gamelist .hot,#gamelist .hot:hover{z-index:1;transform:scale(1.09);box-shadow:0 0 0 9px #ffc21f,0 14px 0 9px #070a2a66}
 #games footer{display:flex;align-items:center;gap:22px}#games footer button{min-height:50px;padding:0 26px;border-radius:20px;background:#fff;color:#141a45;font-size:18px;font-weight:700}#games footer a{color:#fff}
 #games.going{background:var(--c)}#games.going :is(h2,p,footer),#games.going #gamelist button:not(.hot){opacity:0}#games.going #gamelist .hot{transform:translateX(var(--dx,0)) scale(1.3);box-shadow:0 0 0 9px #fff}#games.going i{display:none}#games.out{opacity:0;pointer-events:none}
-@media(max-width:960px){#gamelist{grid-template-columns:repeat(6,minmax(0,1fr));max-width:720px;margin:18px 0 20px}#gamelist button{grid-column:span 2}#gamelist button:nth-child(4){grid-column:2/span 2}#end:has(#swap:not([hidden])){flex-wrap:wrap;justify-content:center}}
-@media(max-width:560px){#gamelist button,#gamelist button:nth-child(4){grid-column:span 3}}
+@media(max-width:960px){#end:has(#swap:not([hidden])){flex-wrap:wrap;justify-content:center}}
+@media(max-width:560px){#gamelist{grid-template-columns:repeat(2,minmax(0,1fr));width:100%}}
 @media(prefers-reduced-motion:reduce){#games,#gamelist button{transition:none;animation:none}}
