@@ -16,7 +16,6 @@
 <div id="bubble" class="off" role="status"><canvas id="demo" width="220" height="220" hidden></canvas><p><b id="tell1"></b><span id="tell2"></span></p></div>
 <b id="big" aria-hidden="true"></b>
 
-{{HUB}}
 <section id="home">
   <h1 data-t="title"></h1>
   <p data-t="sub"></p>
@@ -54,8 +53,14 @@
 
 <section id="book"><h2 data-t="book"></h2><div id="cards"></div><p id="fact"></p></section>
 
-<section id="end"><canvas id="demoEnd" width="220" height="220" hidden></canvas><div><div id="stars" aria-hidden="true"></div><h2 id="endTitle"></h2><p id="endHint"></p></div></section>
-<nav id="tools"><div class="seg" data-opt="lang"><button data-v="vi">Tiếng Việt</button><button data-v="en">English</button></div><button id="camsize" class="cambtn"></button><button id="camout" class="cambtn"></button><button id="full" data-t="full"></button><button id="stop" data-t="stop"></button></nav>
+<section id="end"><canvas id="demoEnd" width="220" height="220" hidden></canvas><div><div id="stars" aria-hidden="true"></div><h2 id="endTitle"></h2><p id="endHint"></p></div><div id="swap" hidden><canvas id="demoSwap" width="220" height="220" hidden></canvas><span data-t="swap"></span></div></section>
+<nav id="tools"><div class="seg" data-opt="lang"><button data-v="vi">Tiếng Việt</button><button data-v="en">English</button></div><button id="camsize" class="cambtn"></button><button id="camout" class="cambtn"></button><button id="full" data-t="full"></button><button id="games-open" data-t="change"></button><button id="stop" data-t="stop"></button></nav>
+
+<dialog id="games" aria-labelledby="pick1" tabindex="-1">
+  <h2 id="pick1"></h2><p id="pick2"></p>
+  <div id="gamelist"></div>
+  <footer><button id="games-close" data-t="back2"></button>{{HUB}}</footer>
+</dialog>
 
 <script type="text/plain" id="gz-model">{{MODEL}}</script>
 <script type="text/plain" id="gz-wasm">{{WASM}}</script>

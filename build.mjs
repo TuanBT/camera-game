@@ -1,6 +1,6 @@
 // Dùng: node build.mjs
 // Ra hai bản từ cùng một mã nguồn:
-//   offline/  mỗi game một file HTML duy nhất, mở bằng Chrome là chơi, không cần mạng
+//   offline/  mỗi game một file HTML duy nhất, mở bằng Chrome là chơi, không cần mạng; file nào cũng đổi được sang bốn trò còn lại
 //   docs/     bản web cho GitHub Pages; model, wasm và giọng đọc nằm riêng trong docs/assets
 import {readFileSync as rd, writeFileSync, existsSync, mkdirSync, readdirSync, rmSync, copyFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
@@ -33,12 +33,11 @@ for (const [k, name, ext] of [['MODEL', 'pose-model', 'bin'], ['WASM', 'vision-w
   const f = `${name}.${createHash('sha1').update(big[k]).digest('hex').slice(0, 8)}.${ext}`; writeFileSync(at('docs/assets/' + f), big[k]); assets[k] = `data-src="../assets/${f}" data-size="${big[k].length}"`;
 }
 
-const voiceFile = {}; // giọng đọc: mỗi thứ tiếng một gói chung và một gói cho từng game, trang nào chỉ tải gói của trang đó
+const voiceFile = {}; // giọng đọc: mỗi thứ tiếng một gói chung và một gói cho từng game; trang nào cũng biết hết địa chỉ, nhưng chơi trò nào mới tải gói của trò đó
 for (const lang of LANGS) for (const pack of ['base', ...GAMES]) {
-  const data = Buffer.from(JSON.stringify(VOICE[lang][pack])), f = `voice-${pack}-${lang}.${createHash('sha1').update(data).digest('hex').slice(0, 8)}.json`; writeFileSync(at('docs/assets/' + f), data); voiceFile[pack + lang] = '../assets/' + f;
+  const data = Buffer.from(JSON.stringify(VOICE[lang][pack])), f = `voice-${pack}-${lang}.${createHash('sha1').update(data).digest('hex').slice(0, 8)}.json`; writeFileSync(at('docs/assets/' + f), data); (voiceFile[lang] ||= {})[pack] = '../assets/' + f;
 }
-const voiceWeb = game => `data-src='${JSON.stringify(Object.fromEntries(LANGS.map(l => [l, [voiceFile['base' + l], voiceFile[game + l]]])))}'`;
-const voiceAll = game => JSON.stringify(Object.fromEntries(LANGS.map(l => [l, {...VOICE[l].base, ...VOICE[l][game]}])));
+const voiceWeb = `data-src='${JSON.stringify(voiceFile)}'`, voiceAll = JSON.stringify(VOICE);
 
 const fillIn = (html, part) => html.replace(/\{\{([A-Z]+)\}\}/g, (_, k) => { if (!(k in part)) throw new Error('Thiếu phần ' + k); return part[k]; });
 const other = (game, title, about) => ({'data-game="jump"': `data-game="${game}"`, '<title>Phi hành gia nhí</title>': `<title>${title}</title>`, 'Nhảy trước camera để lái máy bay và tên lửa từ sân bay ra vũ trụ. Chơi một mình hoặc đua 2 người, tiếng Việt và tiếng Anh.': about});
@@ -46,15 +45,15 @@ const DODGE = other('dodge', 'Phi công nhí', 'Nghiêng người trước camer
 const COPY = other('copy', 'Làm theo phi hành gia', 'Nhìn phi hành gia rồi bắt chước động tác trước camera. Chơi một mình hoặc 2 người, tiếng Việt và tiếng Anh.');
 const RUN = other('run', 'Ếch con nhảy ao sen', 'Ếch con ngồi trên lá sen, bé đứng chờ rồi nhảy đúng lúc trước camera để ếch sang lá kế tiếp. Chơi một mình hoặc đua 2 người, tiếng Việt và tiếng Anh.');
 const CATCH = other('catch', 'Hái sao bằng tay', 'Với tay chạm vào những ngôi sao hiện quanh mình trên màn hình, học màu và số bằng tiếng Việt và tiếng Anh. 1 hoặc 2 người.');
-const modules = {DODGE: 'dodge', COPY: 'copy', LANDS: 'lands', TRIP: 'trip', POND: 'pond', RUN: 'run', CATCH: 'catch', DRAW: 'draw', PAINT: 'paint'}; // các phần chèn vào game.js
+const modules = {DODGE: 'dodge', COPY: 'copy', LANDS: 'lands', TRIP: 'trip', POND: 'pond', RUN: 'run', CATCH: 'catch', DRAW: 'draw', PAINT: 'paint', MENU: 'menu'}; // các phần chèn vào game.js
 const game = js(txt('src/game.js').replace(/\/\/\{\{([A-Z]+)\}\}/g, (_, k) => txt(`src/${modules[k]}.js`)));
 const part = {ICON: icon, GAME: game, LANG: js(txt('src/lang.js')), ART: js(txt('src/art.js')), LOADER: gz(rd(at('vendor/vision_wasm_internal.js'))).toString('base64'), WORKER: gz(BUNDLE + '\n' + txt('src/worker.js')).toString('base64')};
 for (const [file, slug, swap] of [['Phi hanh gia nhi.html', 'phi-hanh-gia'], ['Phi cong nhi.html', 'phi-cong-nhi', DODGE], ['Lam theo phi hanh gia.html', 'lam-theo', COPY], ['Ech con nhay.html', 'ech-con', RUN], ['Hai sao bang tay.html', 'hai-sao', CATCH]]) {
   let shell = txt('src/index.html');
   for (const [a, b] of Object.entries(swap || {})) { if (!shell.includes(a)) throw new Error('Không thấy: ' + a); shell = shell.replace(a, b); }
-  const game = shell.match(/data-game="(\w+)"/)[1], page = shell.replace('/*{{CSS}}*/', () => fonts + txt('src/style.css'));
-  const offline = fillIn(page, {...part, HUB: '', MODEL: big.MODEL.toString('base64'), WASM: big.WASM.toString('base64'), VOICES: voiceAll(game)});
-  const web = fillIn(page.replace('connect-src data: blob:', "connect-src 'self' data: blob:").replace(/>\{\{(MODEL|WASM|VOICES)\}\}</g, (_, k) => ` ${k === 'VOICES' ? voiceWeb(game) : assets[k]}><`), {...part, HUB: '<a class="hub" href="../" data-t="hub">Tất cả trò chơi</a>'});
+  const page = shell.replace('/*{{CSS}}*/', () => fonts + txt('src/style.css'));
+  const offline = fillIn(page, {...part, HUB: '', MODEL: big.MODEL.toString('base64'), WASM: big.WASM.toString('base64'), VOICES: voiceAll});
+  const web = fillIn(page.replace('connect-src data: blob:', "connect-src 'self' data: blob:").replace(/>\{\{(MODEL|WASM|VOICES)\}\}</g, (_, k) => ` ${k === 'VOICES' ? voiceWeb : assets[k]}><`), {...part, HUB: '<a href="../" data-t="hub">Trang chủ</a>'});
   writeFileSync(at('offline/' + file), offline); mkdirSync(at('docs/' + slug), {recursive: true}); writeFileSync(at(`docs/${slug}/index.html`), web);
   console.log(`${file}: offline ${(offline.length / 1e6).toFixed(1)} MB, web ${(web.length / 1e6).toFixed(2)} MB`);
 }

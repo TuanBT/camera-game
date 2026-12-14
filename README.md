@@ -12,6 +12,8 @@
 
 Every game lets you choose how long a round lasts, for example 10 to 100 stars, 10 to 100 jumps, 1 to 5 minutes of flying, or 2 to 4 places to explore. Instructions are read aloud and acted out by a frog, so a child who cannot read yet can play.
 
+You can change games without reloading the page: the camera stays on and full screen is kept. Press **Change game** at any time, or raise both hands on the result screen, then jump when the game you want lights up. Stages and round choices start over each time the page is opened; only settings, the day's jump count and the explorer book are kept in the browser.
+
 **[Little Astronauts](https://cameragame.buitientuan.com/phi-hanh-gia/)** (Vietnamese and English)
 
 - Solo: 8 stages from the airport into space and back to Earth, each with its own way of jumping (free jumping, hopping from cloud to cloud and from little planet to little planet, red light and green light, speed, dodging asteroids)
@@ -58,7 +60,7 @@ node voice.mjs   # only after changing spoken lines in src/lang.js; needs edge-t
 
 | Folder | Contents |
 |---|---|
-| `src/` | All five games share one engine: `game.js` (camera, players, voice, scenes, and the rules of Little Astronauts), `worker.js` pose tracking, `lang.js` texts, `art.js` and `pond.js` drawings. Each other game has its own rules file: `dodge.js` Little Pilots with its Explore mode in `trip.js` (rules) and `lands.js` (places and photos), `copy.js` Copy the Astronaut, `catch.js` Star Catcher with its two drawing modes in `draw.js` and `paint.js`, `run.js` Frog on the Lotus Pond |
+| `src/` | All five games share one engine: `game.js` (camera, players, voice, scenes, and the rules of Little Astronauts), `worker.js` pose tracking, `lang.js` texts, `art.js` and `pond.js` drawings. Each other game has its own rules file: `dodge.js` Little Pilots with its Explore mode in `trip.js` (rules) and `lands.js` (places and photos), `copy.js` Copy the Astronaut, `catch.js` Star Catcher with its two drawing modes in `draw.js` and `paint.js`, `run.js` Frog on the Lotus Pond. `menu.js` is the screen for changing games |
 | `web/` | Landing page |
 | `vendor/` | MediaPipe, pose model, font and voice clips |
 | `docs/` | Built website, served by GitHub Pages |

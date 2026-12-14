@@ -4,30 +4,46 @@ const $ = id => document.getElementById(id);
 const clock = () => performance.now() / 1000;
 const pick = a => a[Math.floor(Math.random() * a.length)];
 
-/* ───── Lựa chọn và thành tích, lưu trên máy ───── */
-const GAME = document.body.dataset.game, DODGE = GAME === 'dodge', COPY = GAME === 'copy', RUN = GAME === 'run', CATCH = GAME === 'catch', KEY = {jump: 'phi-hanh-gia', dodge: 'phi-cong-nhi', copy: 'lam-theo', run: 'ech-con', catch: 'hai-sao'}[GAME]; // năm game dùng chung file này
+/* ───── Năm game dùng chung file này ─────
+   loadGame() đặt lại toàn bộ phần phụ thuộc vào game, nên đổi trò ngay tại chỗ được mà không phải tải lại trang */
+const SLUG = {jump: 'phi-hanh-gia', dodge: 'phi-cong-nhi', copy: 'lam-theo', catch: 'hai-sao', run: 'ech-con'}; // thư mục trên web, cũng là tên khóa lưu trên máy
 const fork = (a, b) => (...x) => (TRIP() ? a : b)(...x); // Phi công nhí có hai bộ luật: Thám hiểm (trip.js) và bay thẳng (dodge.js)
-const MOD = DODGE ? {begin: fork(tripBegin, dodgeBegin), intro: fork(tripIntro, dodgeIntro), start: dodgeStart, jump: fork(tripJump, dodgeJump), play: fork(tripPlay, dodgePlay), stars: fork(tripStars, dodgeStars), land: fork(tripLand, dodgeLand), again: fork(tripAgain, dodgeAgain), track: fork(tripTrack, dodgeTrack), guide: fork(tripGuide, dodgeGuide)} // luật riêng, mỗi game một file
-  : COPY ? {begin: copyBegin, intro: copyIntro, start: copyStart, jump: copyJump, play: copyPlay, stars: copyStars, land: copyLand, again: copyAgain, track: copyTrack, update: copyUpdate, guide: copyGuide}
-  : RUN ? {begin: runBegin, intro: runIntro, start: runStart, jump: runJump, play: runPlay, stars: runStars, land: runLand, again: runAgain, update: runUpdate, guide: runGuide}
-  : CATCH ? {begin: catchBegin, intro: catchIntro, start: catchNext, jump: p => { if (!stream) p.hd.key = true; }, play: catchPlay, stars: catchStars, land: catchLand, again: catchAgain, track: catchTrack, guide: catchGuide} : null;
-const SUF = {dodge: 'D', copy: 'K', run: 'R', catch: 'S'}[GAME];
-const LENS = {jump: [1, 2, 3, 5], dodge: [1, 2, 3, 5], copy: [10, 20, 30, 50], run: [10, 20, 30, 50, 100], catch: [10, 20, 30, 50, 100]}[GAME]; // độ dài một ván: số lần dài gấp, số phút bay, số động tác, số lần nhảy, số ngôi sao
+const RULES = { // luật riêng, mỗi game một file. Phi hành gia nhí (jump) nằm luôn trong file này
+  dodge: {begin: fork(tripBegin, dodgeBegin), intro: fork(tripIntro, dodgeIntro), start: dodgeStart, jump: fork(tripJump, dodgeJump), play: fork(tripPlay, dodgePlay), stars: fork(tripStars, dodgeStars), land: fork(tripLand, dodgeLand), again: fork(tripAgain, dodgeAgain), track: fork(tripTrack, dodgeTrack), guide: fork(tripGuide, dodgeGuide)},
+  copy: {begin: copyBegin, intro: copyIntro, start: copyStart, jump: copyJump, play: copyPlay, stars: copyStars, land: copyLand, again: copyAgain, track: copyTrack, update: copyUpdate, guide: copyGuide},
+  run: {begin: runBegin, intro: runIntro, start: runStart, jump: runJump, play: runPlay, stars: runStars, land: runLand, again: runAgain, update: runUpdate, guide: runGuide},
+  catch: {begin: catchBegin, intro: catchIntro, start: catchNext, jump: p => { if (!stream) p.hd.key = true; }, play: catchPlay, stars: catchStars, land: catchLand, again: catchAgain, track: catchTrack, guide: catchGuide},
+};
+const LENGTHS = {jump: [1, 2, 3, 5], dodge: [1, 2, 3, 5], copy: [10, 20, 30, 50], run: [10, 20, 30, 50, 100], catch: [10, 20, 30, 50, 100]}; // độ dài một ván: số lần dài gấp, số phút bay, số động tác, số lần nhảy, số ngôi sao
 const PICTURES = [3, 5, 8, 12]; // độ dài của hai kiểu cầm bút vẽ: số bức tranh
-const opts = {pics: 3, legs: 3, len: CATCH ? 20 : LENS[0], mode: 'solo', n: MOD ? 1 : 2, course: DODGE ? 'trip' : 'sky', set: 'easy', pick: 'all', dest: 4, rule: 'straight', sens: 'vua', lang: 'vi', voice: 'vi', music: true, boost: true, cam: COPY ? 'l' : 'm', out: false};
-const saved = {stars: [0, 0, 0, 0, 0, 0, 0, 0], day: '', jumps: 0, book: {}}; // book: những thứ đã chụp được trong Thám hiểm
-try { const s = JSON.parse(localStorage.getItem(KEY) || '{}'); Object.assign(opts, s.opts); Object.assign(saved, s.saved); } catch {}
-if (!LENS.includes(opts.len)) opts.len = LENS[0];
-if (DODGE && opts.course === 'trip') opts.n = 1; // Thám hiểm chỉ có bản một người
-opts.n = MOD ? Math.min(opts.n, 2) : 2; // nhiều nhất 2 người: nhận dáng 3, 4 người cùng lúc thì laptop chạy không nổi
-for (const v of LENS) { const b = document.createElement('button'); b.dataset.v = v; if (GAME === 'jump') b.dataset.t = 'len' + v; else b.textContent = v; $('len').append(b); }
-const persist = () => { try { localStorage.setItem(KEY, JSON.stringify({opts, saved})); } catch {} };
+let GAME = '', DODGE = false, COPY = false, RUN = false, CATCH = false, MOD = null, SUF = '', level = 0;
+
+/* Trên máy chỉ lưu cài đặt, số cái nhảy trong ngày và sổ thám hiểm. Chặng đã qua và lựa chọn của ván chơi chỉ nằm trong visit:
+   đổi trò qua lại thì còn, mở lại trình duyệt thì chơi lại từ đầu */
+const PREFS = ['lang', 'voice', 'music', 'boost', 'sens', 'cam', 'out'], LASTING = ['day', 'jumps', 'book'], visit = {};
+const opts = {}, saved = {}; // saved.book: những thứ đã chụp được trong Thám hiểm
+const only = (o, keys) => Object.fromEntries(keys.filter(k => o && k in o).map(k => [k, o[k]]));
+const persist = () => { try { localStorage.setItem(SLUG[GAME], JSON.stringify({opts: only(opts, PREFS), saved: only(saved, LASTING)})); } catch {} };
+const opened = () => { let k = 0; while (k < 7 && saved.stars[k]) k++; return k; }; // chặng xa nhất đã mở
+function loadGame(game, carry = {}) { // carry: lựa chọn mang theo từ trò vừa chơi
+  if (GAME) visit[GAME] = {opts: {...opts}, stars: saved.stars};
+  GAME = document.body.dataset.game = game; DODGE = game === 'dodge'; COPY = game === 'copy'; RUN = game === 'run'; CATCH = game === 'catch';
+  MOD = RULES[game] || null; SUF = {dodge: 'D', copy: 'K', run: 'R', catch: 'S'}[game]; const lens = LENGTHS[game], was = visit[game] || {}; let kept = {};
+  try { kept = JSON.parse(localStorage.getItem(SLUG[game])) || {}; } catch {}
+  Object.assign(opts, {pics: 3, legs: 3, len: CATCH ? 20 : lens[0], mode: 'solo', n: MOD ? 1 : 2, course: DODGE ? 'trip' : 'sky', set: 'easy', pick: 'all', dest: 4, rule: 'straight', sens: 'vua', lang: 'vi', voice: 'vi', music: true, boost: true, cam: COPY ? 'l' : 'm', out: false}, only(kept.opts, PREFS), was.opts, carry);
+  Object.assign(saved, {day: '', jumps: 0, book: {}}, only(kept.saved, LASTING), {stars: was.stars || [0, 0, 0, 0, 0, 0, 0, 0]});
+  const d = new Date().toDateString(); if (saved.day !== d) { saved.day = d; saved.jumps = 0; }
+  if (DODGE && opts.course === 'trip') { if (carry.n > 1) opts.course = 'sky'; else opts.n = 1; } // Thám hiểm chỉ có bản một người
+  opts.n = MOD ? Math.min(opts.n, 2) : 2; // nhiều nhất 2 người: nhận dáng 3, 4 người cùng lúc thì laptop chạy không nổi
+  if (MOD) opts.mode = opts.n === 1 ? 'solo' : 'race';
+  $('len').textContent = ''; for (const v of lens) { const b = document.createElement('button'); b.dataset.v = v; if (game === 'jump') b.dataset.t = 'len' + v; else b.textContent = v; $('len').append(b); }
+  if (DODGE && !$('cards').firstChild) buildBook();
+  level = opened();
+}
 for (const v of PICTURES) { const b = document.createElement('button'); b.dataset.v = b.textContent = v; $('pics').append(b); }
 for (const v of [2, 3, 4]) { // số nơi ghé trong một chuyến Thám hiểm
   const b = document.createElement('button'); b.dataset.v = b.textContent = v; $('legs').append(b); }
 const NUMERIC = {n: 1, dest: 1, len: 1, pics: 1, legs: 1};
-const opened = () => { let k = 0; while (k < 7 && saved.stars[k]) k++; return k; }; // chặng xa nhất đã mở
-let level = opened();
 
 /* ───── Hai ngôn ngữ: chữ theo opts.lang, giọng theo opts.voice ───── */
 const tr = (lang, key, a) => { const v = LANG[lang][key]; return typeof v === 'function' ? v(...a) : v; };
@@ -106,9 +122,9 @@ setInterval(() => {
 }, 120);
 
 /* Giọng đọc: MP3 tạo sẵn bằng voice.mjs, lúc chơi không gọi dịch vụ nào. Chỉ nạp thứ tiếng đang chọn; đổi tiếng thì mới nạp thêm.
-   Bản web tải hai gói nhỏ (câu dùng chung và câu của game này), bản offline có sẵn cả hai thứ tiếng trong file */
+   Câu chia thành gói dùng chung và gói của từng game: bản web tải gói nào khi cần gói đó, bản offline có sẵn hết trong file */
 const clips = {vi: {}, en: {}}, voiceGot = new Set();
-let talk = null, voiceBox = null; // câu đang nói; giọng nhúng sẵn trong file
+let talk = null, voiceBox = null; // câu đang nói; [thứ tiếng][gói]: địa chỉ của gói trên web, hoặc chính các câu nhúng sẵn trong file
 function addClips(lang, pack) {
   const dec = new OfflineAudioContext(1, 1, 24000);
   for (const [text, b64] of Object.entries(pack)) dec.decodeAudioData(Uint8Array.from(atob(b64), c => c.charCodeAt(0)).buffer).then(buf => {
@@ -119,11 +135,11 @@ function addClips(lang, pack) {
   }).catch(err => console.error('Không đọc được giọng', lang, text, err));
 }
 function loadVoice(lang) {
-  if (lang === 'off') return; const e = $('voices'), src = e.dataset.src;
-  for (const u of src ? JSON.parse(src)[lang] : [lang]) {
-    if (voiceGot.has(u)) continue; voiceGot.add(u);
-    if (!src) { if (!voiceBox) { voiceBox = JSON.parse(e.textContent); e.textContent = ''; } addClips(lang, voiceBox[lang]); delete voiceBox[lang]; continue; }
-    fetch(u).then(r => { if (!r.ok) throw new Error(u + ' ' + r.status); return r.json(); }).then(pack => addClips(lang, pack)).catch(err => { voiceGot.delete(u); console.error(err); }); // rớt mạng thì lần bấm nút sau tải lại
+  if (lang === 'off') return; const e = $('voices'), src = e.dataset.src; if (!voiceBox) { voiceBox = JSON.parse(src || e.textContent); e.textContent = ''; }
+  for (const pack of ['base', GAME]) {
+    const id = lang + pack, v = voiceBox[lang][pack]; if (voiceGot.has(id)) continue; voiceGot.add(id);
+    if (!src) { addClips(lang, v); delete voiceBox[lang][pack]; continue; }
+    fetch(v).then(r => { if (!r.ok) throw new Error(v + ' ' + r.status); return r.json(); }).then(p => addClips(lang, p)).catch(err => { voiceGot.delete(id); console.error(err); }); // rớt mạng thì lần bấm nút sau tải lại
   }
 }
 const talking = () => !!talk && ac.currentTime < talk.end;
@@ -317,7 +333,7 @@ const solo = () => opts.mode === 'solo', seg = () => run.plan[run.seg], kind = (
 function setState(s) { state = s; stateAt = lastJump = nagAt = time; document.body.dataset.state = s; tell(''); coach.said = {}; if (s !== 'play') { ride.on = light.on = false; ride.old = []; rocks.length = owed = 0; } }
 function tell(a, b = '', pose = '') { const k = a + '|' + b + '|' + pose; if (k === shown) return; shown = k; const e = $('bubble'); $('tell1').textContent = a; $('tell2').textContent = b; demo.play = a ? pose : ''; e.classList.toggle('posed', !!demo.play); e.classList.toggle('off', !a); }
 const demo = {play: '', end: ''}; // động tác bạn ếch đang làm mẫu cạnh câu chữ, và trên bảng kết quả
-function demoDraw() { for (const [id, k] of [['demo', demo.play], ['demoEnd', state === 'end' ? demo.end : '']]) { const c = $(id); if (c.hidden = !k) continue; const keep = g; g = c.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, c.width, c.height); at(110, 212, .56, () => suit({c: '#2fb457', d: '#1a7a3a'}, null, POSES[k](time), time)); g = keep; } }
+function demoDraw() { for (const [id, k] of [['demo', demo.play], ['demoEnd', state === 'end' ? demo.end : ''], ['demoSwap', state === 'end' && stream && demo.end ? 'up' : '']]) { const c = $(id); if (c.hidden = !k) continue; const keep = g; g = c.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, c.width, c.height); at(110, 212, .56, () => suit({c: '#2fb457', d: '#1a7a3a'}, null, POSES[k](time), time)); g = keep; } }
 function shout(s) { const e = $('big'); e.textContent = s; e.classList.remove('pop'); void e.offsetWidth; if (s) e.classList.add('pop'); }
 const word = (p, s, c = '#fff') => words.push({x: shipX(p), y: shipY(p) - 250 * shipS(), s, c, t: 0});
 function begin(n, same = false) { // bày đường bay mới
@@ -330,7 +346,7 @@ function begin(n, same = false) { // bày đường bay mới
 }
 function goHome() {
   if (stream) { const s = stream; stream = null; for (const t of s.getTracks()) { t.onended = null; t.stop(); } video.srcObject = null; }
-  document.body.classList.remove('live'); if (outWin) dockIn(); hush(); wipe = null; level = Math.min(level, opened()); begin(solo() ? 1 : opts.n); for (const p of players) p.wins = 0; setState('home'); paintMap();
+  document.body.classList.remove('live'); if (outWin) dockIn(); closeMenu(); hush(); wipe = null; level = Math.min(level, opened()); begin(solo() ? 1 : opts.n); for (const p of players) p.wins = 0; setState('home'); paintMap();
 }
 function intro() { setState('intro'); const [a, b] = T('l' + level); tell(T('stage', level + 1) + ': ' + a, b, 'jump'); say(l => tr(l, 'stage', [level + 1]) + '. ' + LANG[l]['l' + level].join('. '), 4); }
 function enterSeg() {
@@ -350,13 +366,15 @@ function lights(col, sec) { Object.assign(light, {on: true, col, from: time, unt
 function takeoff() { setState('play'); shout(T('go')); sfx.beep(1); sayKey('go', 3); setTimeout(() => shout(''), 700); if (MOD) MOD.start(); else if (solo()) enterSeg(); else if (opts.rule === 'lights') lights('green', 6); }
 
 function onJump(p) {
+  if (menu.on) return menuJump();
   if (state === 'ready') {
     p.push = .6; p.squash = 0; sfx.jump(p.i * 2);
     if (solo()) return MOD ? MOD.intro() : intro();
     p.ready = true; if (players.every(q => q.ready)) { if (MOD) return MOD.intro(); setState('count'); count = 4; }
   } else if (state === 'play') { lastJump = nagAt = time; MOD ? MOD.jump(p) : solo() ? soloJump(p) : raceJump(p); }
-  else if (state === 'end' && time - stateAt > (solo() ? 4 : 6)) { if (MOD) return MOD.again(); begin(); if (solo()) intro(); else { setState('count'); count = 4; } }
+  else if (state === 'end' && time - stateAt > (solo() ? 4 : 6)) { if (armsUp(p)) p.late = time; else again(); } // đang giơ tay thì có thể bé muốn đổi trò, chờ nửa giây cho rõ
 }
+function again() { if (MOD) return MOD.again(); begin(); if (solo()) intro(); else { setState('count'); count = 4; } }
 function climb(p, n, power = 1) { p.alt = Math.min(run.goal, p.alt + n); p.push = power; p.squash = 0; const x = shipX(p), y = shipY(p); for (let i = 0; i < 5 * power; i++) bits.push({x: x + (Math.random() - .5) * 60, y, vx: (Math.random() - .5) * 150, vy: 90 + Math.random() * 160, r: 9 + Math.random() * 14, c: '#ffffffb0', t: 0, g: 0}); }
 function cheer(p, n = 14) { const x = shipX(p), y = shipY(p) - 130 * shipS(); for (let i = 0; i < n; i++) { const a = Math.random() * TAU, v = 120 + Math.random() * 260; bits.push({x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, r: 6 + Math.random() * 8, c: pick(['#ffc21f', '#fff', '#ff7db0', '#7fe0a0']), t: 0, g: 300, star: i % 2}); } }
 function soloJump(p) {
@@ -399,7 +417,7 @@ function land() { // cắt sang cảnh đã hạ cánh
 function rewindKeepPlace() { const pl = players.map(p => p.place); rewind(); players.forEach((p, i) => { p.place = pl[i]; }); }
 const onward = () => TRIP() ? 'x_next' : !solo() || pencil() ? 'rematch' : !MOD && run.past === 7 ? 'again' : 'next'; // câu mời chơi tiếp, vừa hiện vừa đọc
 function paintEnd() {
-  const waited = time - stateAt > (solo() ? 4 : 6); demo.end = waited ? 'jump' : '';
+  const waited = time - stateAt > (solo() ? 4 : 6); demo.end = waited ? 'jump' : ''; $('swap').hidden = !waited || !stream;
   if (TRIP()) { const n = trip.shots.filter(s => s.isNew).length; stars($('stars'), -1); $('endTitle').textContent = T('x_done'); $('endHint').textContent = waited ? T('x_next') : T('x_res', n, ALBUM.filter(id => !unseen(id)).length, ALBUM.length); }
   else if (solo() && DODGE) { stars($('stars'), run.stars); $('endTitle').textContent = T('arrived', placeIn(opts.lang, run.k1)); $('endHint').textContent = waited ? T('next') : T('result', ...run.res); }
   else if (solo() && MOD) { stars($('stars'), run.stars); $('endTitle').textContent = T(pencil() ? 'doneP' : 'done'); $('endHint').textContent = waited ? T(pencil() ? 'rematch' : 'next') : T(pencil() ? 'resultP' : 'result', ...run.res); }
@@ -427,7 +445,7 @@ function guide() {
     else if (time - lastJump > 5 && !wait && kind() !== 'dodge') coachSay(players.some(p => p.near) ? 'back' : 'up', {pose: 'jump', every: 6, after: 0});
     else tell('');
   } else if (state === 'end' && time - stateAt > (solo() ? 4 : 6) && !run.asked) { run.asked = true; if (!MOD && solo() && level > 7) level = 0; paintEnd(); }
-  if (state === 'end' && run.asked) { const k = own(onward()); if (time - stateAt < 60 && !talking() && !(time - coach.said[k] < 14) && sayKey(k, 1)) coach.said[k] = time; }
+  if (state === 'end' && run.asked) { const k = own(onward()), free = time - stateAt < 60 && !talking(); if (free && !(time - coach.said[k] < 14) && sayKey(k, 1)) coach.said[k] = time; else if (free && stream && time - coach.said[k] > 5 && !(time - coach.said.swap < 28) && sayKey('swap', 1)) coach.said.swap = time; }
   if (state !== 'end') run.asked = false;
 }
 function update(dt) {
@@ -435,6 +453,7 @@ function update(dt) {
   if (state === 'intro' && time - stateAt > 4.2 && (!talking() || time - stateAt > 10)) takeoff(); // đọc xong lời hướng dẫn mới bay
   if (state === 'count') { const c = 3 - Math.floor((time - stateAt) / .95); if (c !== count) { count = c; if (c > 0) { shout(String(c)); sfx.beep(0); say(() => String(c), 3); } else takeoff(); } }
   if (state === 'play') { MOD ? MOD.play(dt) : play(); countOut(); }
+  raiseHands(dt);
   if (state === 'arrive' && time - stateAt > 1.5 && !wipe) wipe = {t: 0, cut: false};
   if (wipe) { wipe.t += dt / .9; if (wipe.t > .5 && !wipe.cut) { wipe.cut = true; land(); } if (wipe && wipe.t >= 1) wipe = null; }
   const ease = k => 1 - Math.exp(-dt * k);
@@ -501,6 +520,7 @@ addEventListener('resize', resize); resize();
 //{{CATCH}}
 //{{DRAW}}
 //{{PAINT}}
+//{{MENU}}
 const STEP = () => DODGE ? 100 : solo() ? 150 : 92;
 const base = () => COPY ? 606 : TRIP() && state === 'end' ? 522 : DODGE ? lerp(606, 545, clamp(camAlt / 2, 0, 1)) : solo() ? lerp(606, 530, clamp(camAlt / 2, 0, 1)) : lerp(606, 400, clamp(camAlt / 3, 0, 1));
 const free = () => view.w * room, mid = () => free() / 2 + 45 * (DODGE && !solo() && state !== 'home' ? 1 : Math.min(1, (1 - room) * 4)); // bề rộng còn trống và tâm của nó
@@ -631,12 +651,13 @@ function homeSky(W, H) {
   at((m.left + m.width * x / 100) * k + 88, (m.top + m.height * y / 100) * k - 8 + Math.sin(time * 2) * 5, .36, () => (level > 2 ? rocket : plane)(TEAM[0], null, time, .4), .12);
 }
 let prev = performance.now();
-function frame(now) { const dt = clamp((now - prev) / 1000, 0, .05); prev = now; update(dt); guide(); draw(); demoDraw(); requestAnimationFrame(frame); }
+function frame(now) { const dt = clamp((now - prev) / 1000, 0, .05); prev = now; if (!menu.on || state === 'home') { update(dt); guide(); } draw(); demoDraw(); menuFrame(); requestAnimationFrame(frame); }
 
 /* ───── Nút bấm ───── */
 $('start').onclick = startCam;
 $('nocam').onclick = () => { initAudio(); loadVoice(opts.voice); fail(''); begin(solo() ? 1 : opts.n); setState('ready'); sayKey(solo() ? 'jumpStart' : 'allJump', 3); };
 $('stop').onclick = () => { if (state === 'end' && level > 7) level = 0; goHome(); };
+$('games-open').onclick = openMenu;
 $('camsize').onclick = () => { opts.cam = {s: 'm', m: 'l', l: 's'}[opts.cam]; persist(); paintTexts(); };
 $('camout').onclick = () => {
   if (outWin) { opts.out = false; dockIn(); } else if (popOut()) { opts.out = true; paintTexts(); } else { $('camout').textContent = T('blocked'); setTimeout(paintTexts, 4000); }
@@ -660,14 +681,13 @@ document.addEventListener('click', e => {
 });
 addEventListener('keydown', onKey); addEventListener('keyup', e => held.delete(e.code)); addEventListener('blur', () => held.clear());
 function onKey(e) {
+  if (menu.on) return menuKey(e);
   if (DODGE && state !== 'home') { held.add(e.code); const j = KEYS.findIndex(k => k[2] === e.code); if (/^Arrow/.test(e.code)) e.preventDefault(); if (j > 0 && !e.repeat && players[j]) return onJump(players[j]); }
   if (state === 'home' || e.repeat) return;
   const i = e.code === 'Space' || e.code === 'ArrowUp' ? 0 : /^Digit[12]$/.test(e.code) ? +e.code[5] - 1 : -1;
   if (players[i]) { e.preventDefault(); if (COPY && state === 'play') players[i].b.key = true; else if (CATCH && state === 'play') players[i].hd.key = true; else onJump(players[i]); }
 }
-{ const d = new Date().toDateString(); if (saved.day !== d) { saved.day = d; saved.jumps = 0; } }
 if (document.fonts) document.fonts.load("800 40px 'Baloo 2'", 'Đúng nhịp');
-if (MOD) opts.mode = opts.n === 1 ? 'solo' : 'race';
-if (DODGE) buildBook();
+loadGame(document.body.dataset.game);
 begin(solo() ? 1 : opts.n); paintTexts(); requestAnimationFrame(frame);
 }

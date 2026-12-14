@@ -6,7 +6,8 @@ const LANG = {
     start: 'Bật camera và bay', loading: 'Đang chuẩn bị…', settings: 'Cài đặt', style: 'Cách nhảy', nhun: 'Nhún cũng tính', vua: 'Nhảy nhẹ', cao: 'Nhảy cao',
     voice: 'Giọng nói', off: 'Tắt', more: 'Khác', music: 'Nhạc', boost: 'Tiếp sức cho bé', full: 'Toàn màn hình', stop: 'Dừng',
     len: 'Độ dài mỗi ván', len1: 'Ngắn', len2: 'Vừa', len3: 'Dài', len5: 'Rất dài', lenD: 'Độ dài (số phút bay)', lenK: 'Độ dài (số động tác)', lenR: 'Độ dài (số lần nhảy)', lenS: 'Độ dài (số ngôi sao)',
-    hub: 'Tất cả trò chơi', frame: 'Khung camera', s: 'Nhỏ', m: 'Vừa', l: 'To', out: 'Cửa sổ riêng', undock: 'Tách camera', dock: 'Gộp camera', blocked: 'Chrome chặn cửa sổ mới', outHint: 'Kéo cửa sổ này sang màn hình khác, rồi bấm đúp để phóng toàn màn hình',
+    change: 'Đổi trò chơi', back2: 'Quay lại', hub: 'Trang chủ', playing: 'Đang chơi', pickGame: 'Mình chơi trò nào đây?', pickJump: 'Tới trò mình thích thì nhảy một cái nhé!', swap: 'Muốn đổi trò thì giơ hai tay lên cao!',
+    frame: 'Khung camera', s: 'Nhỏ', m: 'Vừa', l: 'To', out: 'Cửa sổ riêng', undock: 'Tách camera', dock: 'Gộp camera', blocked: 'Chrome chặn cửa sổ mới', outHint: 'Kéo cửa sổ này sang màn hình khác, rồi bấm đúp để phóng toàn màn hình',
     noteSolo: 'Để máy ngang tầm ngực bé, bé đứng cách khoảng 2 mét. Hình camera chỉ xử lý trên máy này.',
     noteRace: 'Mọi người đứng cạnh nhau, cách máy khoảng 2,5 mét, không che nhau. Hình camera chỉ xử lý trên máy này.',
     keysSolo: 'Chơi bằng phím cách', keysRace: 'Chơi bằng phím 1 và 2',
@@ -79,7 +80,8 @@ const LANG = {
     start: 'Turn on camera and fly', loading: 'Getting ready…', settings: 'Settings', style: 'Jump style', nhun: 'Bobbing counts', vua: 'Small jumps', cao: 'Big jumps',
     voice: 'Voice', off: 'Off', more: 'More', music: 'Music', boost: 'Boost for the kid', full: 'Full screen', stop: 'Stop',
     len: 'Game length', len1: 'Short', len2: 'Medium', len3: 'Long', len5: 'Extra long', lenD: 'Length (minutes of flying)', lenK: 'Length (number of moves)', lenR: 'Length (number of jumps)', lenS: 'Length (number of stars)',
-    hub: 'All games', frame: 'Camera view', s: 'Small', m: 'Medium', l: 'Large', out: 'Own window', undock: 'Pop out camera', dock: 'Dock camera', blocked: 'Chrome blocked the window', outHint: 'Drag this window to another screen, then double-click for full screen',
+    change: 'Change game', back2: 'Back', hub: 'Home page', playing: 'Playing now', pickGame: 'Which game shall we play?', pickJump: 'Jump when you see the one you like!', swap: 'Want another game? Put both hands up high!',
+    frame: 'Camera view', s: 'Small', m: 'Medium', l: 'Large', out: 'Own window', undock: 'Pop out camera', dock: 'Dock camera', blocked: 'Chrome blocked the window', outHint: 'Drag this window to another screen, then double-click for full screen',
     noteSolo: 'Put the laptop at chest height and stand about 2 metres away. Camera video stays on this computer.',
     noteRace: 'Stand side by side, about 2.5 metres away, without blocking each other. Camera video stays on this computer.',
     keysSolo: 'Play with the space bar', keysRace: 'Play with keys 1 and 2',
@@ -149,11 +151,12 @@ const LANG = {
 const placeIn = (lang, k) => (LANG[lang].the || {})[k] || LANG[lang]['p' + k];
 
 // Mọi câu game có thể nói, chia theo gói: base là câu game nào cũng dùng, còn lại là câu riêng của từng game.
-// Bản web chỉ tải gói base và gói của game đang mở, đúng thứ tiếng đang chọn. Câu nằm sai gói thì game đó sẽ im lặng ở câu ấy.
+// Bản web chỉ tải gói base và gói của game đang mở, đúng thứ tiếng đang chọn; đổi trò thì tải thêm gói của trò đó. Câu nằm sai gói thì game đó sẽ im lặng ở câu ấy.
 // Thêm lời nói mới thì thêm vào đây, rồi chạy: node voice.mjs && node build.mjs
 function spokenPacks(lang) {
   const L = LANG[lang], teams = [0, 1].map(i => L['c' + i]), nums = (a, b, step = 1) => { const o = []; for (let n = a; n <= b; n += step) o.push(String(n)); return o; }, all = (pre, keys) => keys.split(' ').map(k => L[pre + k]);
-  const base = [...nums(1, 20), ...nums(30, 100, 10), ...all('', 'comeHere closer back still jumpStart allJump go nearly where'), L.missing(1), L.missing(2), ...L.onBeat, ...teams.flatMap(c => [L.whereRace(c), L.lead(c), L.win(c)])];
+  const base = [...nums(1, 20), ...nums(30, 100, 10), ...all('', 'comeHere closer back still jumpStart allJump go nearly where'), L.missing(1), L.missing(2), ...L.onBeat, ...teams.flatMap(c => [L.whereRace(c), L.lead(c), L.win(c)]),
+    ...all('', 'title titleD titleK titleS titleR swap'), L.pickGame + ' ' + L.pickJump]; // bảng đổi trò chơi đọc tên cả năm trò
   const jump = [...nums(21, 49).filter(n => n % 10), ...nums(0, 7).map(k => L.stage(+k + 1) + '. ' + L['l' + k].join('. ')), ...all('', 'stopNow goNow up fast slow turbo watchRock final next again rematch'), ...[4, 5, 7].flatMap(k => teams.map(c => L.winSay(c, placeIn(lang, k)))), ...nums(1, 7).map(k => L.arrivedSay(placeIn(lang, k)))];
   const dodge = [...['trip', 'sky', 'storm', 'space'].map(c => L['d_' + c].join('. ')), ...all('', 'lean careful nextD rematch'), ...[2, 3, 7].map(k => L.arrivedSay(placeIn(lang, k))),
     ...all('x_', 'more fork space see got photo mom final next wings wave up clap jump fest aurora moon mars ring nebula'), ...'fest aurora moon mars ring nebula'.split(' ').map(k => L.x_at(k)), // Thám hiểm
