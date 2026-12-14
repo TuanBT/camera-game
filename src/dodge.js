@@ -39,7 +39,7 @@ function steer(p) { // -1 là mép trái, 1 là mép phải
 }
 function keepPlace(p, dt) { // đứng sai khoảng cách quá nửa giây thì nhắc; trả về tốc độ còn lại
   const s = p.lead; if (!stream || !s || !here(p, 700)) return 1; const k = s.size / s.size0, off = k > NEARER ? 1 : k < FARTHER ? -1 : 0;
-  p.offT = off ? (p.offT || 0) + dt : 0; p.astray = p.offT > .6 ? off : 0; return p.astray ? .3 : 1;
+  p.offT = off ? (p.offT || 0) + dt : 0; p.astray = p.offT > .6 ? off : 0; return p.astray || p.off ? .3 : 1;
 }
 function homeMarks(W, H) { // vạch giữa và hai mép của từng người, vẽ lên khung camera. Khung này bị lật gương nên tính ngược
   for (const p of players) { const s = p.lead; if (!s || !s.a) continue; const on = state === 'play', c0 = on ? s.home : s.avg, R = on ? s.reach : TRAVEL * s.size, X = x => (1 - x / s.a) * W, x1 = X(c0 + R), x2 = X(c0 - R), xh = X(s.f.x), y = H * .9;

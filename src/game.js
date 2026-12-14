@@ -197,10 +197,10 @@ const players = [];
 function seat(n) {
   while (players.length > n) players.pop();
   while (players.length < n) { const f = document.createElement('canvas'); f.width = f.height = 160; const i = players.length; players.push({i, ...TEAM[i], wins: 0, lane: i, laneX: i, face: f, fx: f.getContext('2d'), det: new JumpDetector()}); }
-  for (const p of players) { Object.assign(p, {seen: -1e9, since: 0, lead: null, x: .5, y: .5, hasFace: false, ready: false, near: false, tall: 0}); p.det.reset(); }
-  rewind();
+  for (const p of players) { Object.assign(p, {seen: -1e9, since: 0, lead: null, x: .5, y: .5, hasFace: false, ready: false, near: false, close: false, tall: 0}); p.det.reset(); }
+  Object.assign(afar, {cap: 0, loose: 1, bad: 0}); rewind();
 }
-function rewind() { for (const p of players) Object.assign(p, {alt: 0, disp: 0, push: 0, wob: 0, lift: 0, place: 0, doneAt: 0, jumpT: -9, dodgeAt: -9, squash: 9, out: 0, power: 0, hot: 0}); }
+function rewind() { for (const p of players) Object.assign(p, {alt: 0, disp: 0, push: 0, wob: 0, lift: 0, place: 0, doneAt: 0, jumpT: -9, dodgeAt: -9, squash: 9, out: 0, power: 0, hot: 0, off: '', offT2: 0}); }
 const here = (p, ms = 1500) => !stream || performance.now() - p.seen < ms;
 
 /* ───── Camera ───── */
@@ -260,7 +260,7 @@ function track(p, q, t) {
   if (!p.since) p.since = t;
   p.seen = t; p.x = lerp(p.x, q.x, .5); p.y = q.y; p.head = q.head; p.l = q.l; p.tall = p.tall ? lerp(p.tall, q.head, .1) : q.head;
   const jumped = p.det.push(t, q.y, q.size, SENS[opts.sens]);
-  p.near = p.det.size > .42 || q.head < .05;
+  p.close = tooClose(p); p.near = p.close || q.head < .05;
   // cắt khuôn mặt đưa vào buồng lái
   const l = q.l, W = video.videoWidth, H = video.videoHeight, cx = (l[0][0] + (l[1][0] + l[2][0]) / 2) / 2 * W, cy = q.head * H, r = p.det.size * H * .62;
   p.fx.setTransform(-1, 0, 0, 1, 160, 0); p.fx.drawImage(video, cx - r, cy - r * 1.08, r * 2, r * 2, 0, 0, 160, 160); p.hasFace = true;
@@ -276,6 +276,7 @@ function paintHats(t) { // mũ phi hành gia trong khung camera
     line(p.c, r * .1, x, y - r * 1.1, x, y - r * 1.42); el(x, y - r * 1.5, r * .15, r * .15, '#ffc21f');
     if (p.ready && state === 'ready' && opts.mode === 'race') { el(x, y + r * 1.75, r * .5, r * .5, '#2fb457'); line('#fff', r * .14, x + r * .22, y + r * 1.76, x + r * .06, y + r * 1.95); line('#fff', r * .14, x + r * .06, y + r * 1.95, x - r * .24, y + r * 1.56); }
   }
+  slotMarks(W, H);
   g = keep;
   if (outWin && !outWin.closed) { const o = outWin.hat; if (o.width !== W || o.height !== H) { o.width = W; o.height = H; } const c = o.getContext('2d'); c.clearRect(0, 0, W, H); c.drawImage(hat, 0, 0); }
 }
@@ -387,7 +388,7 @@ function rideU(t) { // chỗ của đám mây so với máy bay: 0 là ngay trê
   return f < a ? s * (1 - e(f / a)) : f < a + b ? 0 : -s * e((f - a - b) / a);
 }
 function lights(col, sec) { Object.assign(light, {on: true, col, from: time, until: time + sec}); if (col === 'red') { sayKey('stopNow', 3); sfx.oops(); } else if (time - stateAt > 1 && col === 'green') { sayKey('goNow', 3); sfx.beep(1); } }
-function takeoff() { setState('play'); shout(T('go')); sfx.beep(1); sayKey('go', 3); setTimeout(() => shout(''), 700); if (MOD) MOD.start(); else if (solo()) enterSeg(); else if (opts.rule === 'lights') lights('green', 6); }
+function takeoff() { setState('play'); takeSpots(); shout(T('go')); sfx.beep(1); sayKey('go', 3); setTimeout(() => shout(''), 700); if (MOD) MOD.start(); else if (solo()) enterSeg(); else if (opts.rule === 'lights') lights('green', 6); }
 
 function onJump(p) {
   if (menu.on) return menuJump();
@@ -395,7 +396,7 @@ function onJump(p) {
     p.push = .6; p.squash = 0; sfx.jump(p.i * 2);
     if (solo()) return MOD ? MOD.intro() : intro();
     p.ready = true; if (players.every(q => q.ready)) { if (MOD) return MOD.intro(); setState('count'); count = 4; }
-  } else if (state === 'play') { lastJump = nagAt = time; MOD ? MOD.jump(p) : solo() ? soloJump(p) : raceJump(p); }
+  } else if (state === 'play') { lastJump = nagAt = time; if (p.off) { sfx.oops(); p.wob = .7; return; } MOD ? MOD.jump(p) : solo() ? soloJump(p) : raceJump(p); }
   else if (state === 'end' && time - stateAt > (solo() ? 4 : 6)) { if (armsUp(p)) p.late = time; else again(); } // đang giơ tay thì có thể bé muốn đổi trò, chờ nửa giây cho rõ
 }
 function again() { if (MOD) return MOD.again(); begin(); if (solo()) intro(); else { setState('count'); count = 4; } }
@@ -459,15 +460,16 @@ function guide() {
   const now = performance.now();
   if (state === 'find') {
     const got = players.filter(p => here(p, 700)).length;
-    if (got < players.length) time - stateAt > 6 && Math.floor(time / 8) % 2 ? coachSay('closer') : solo() ? coachSay('comeHere') : coachSay('missing', {args: [players.length - got]}); // đứng xa quá thì máy không nhận ra, nhất là bé
-    else if (players.some(p => p.near)) coachSay('back');
+    const wrong = got < players.length ? '' : duo() ? placing() : players.some(p => p.near) ? 'back' : ''; if (got === players.length && !wrong) giveRoom(false);
+    if (got < players.length) time - stateAt > 6 && Math.floor(time / 8) % (solo() ? 2 : 3) === 1 ? coachSay('closer') : !solo() && time - stateAt > 6 && Math.floor(time / 8) % 3 === 2 ? coachSay('inFrame') : solo() ? coachSay('comeHere') : coachSay('missing', {args: [players.length - got]}); // đứng xa quá thì máy không nhận ra, nhất là bé
+    else if (wrong) { coachSay(wrong); if (duo() || STARS()) giveRoom(true); }
     else if (DODGE && solo() && players[0].lead && Math.abs(players[0].lead.avg / players[0].lead.a - .5) > .2 && time - stateAt < 14) coachSay('center'); // nhắc mãi không được (camera đặt lệch) thì vẫn cho chơi
     else { coachSay('still', {after: 2.2}); if (players.every(p => p.since && now - p.since > 1300)) { setState('ready'); for (const p of players) p.ready = false; sayKey(solo() ? 'jumpStart' : 'allJump', 3); } }
   } else if (state === 'ready') {
-    if (stream && players.some(p => !here(p, 2500))) setState('find'); else coachSay(solo() ? 'jumpStart' : 'allJump', {pose: 'jump', after: 5});
+    if (stream && (players.some(p => !here(p, 2500) || (STARS() && p.close)) || (duo() && players.every(p => here(p, 700)) && placing()))) setState('find'); else coachSay(solo() ? 'jumpStart' : 'allJump', {pose: 'jump', after: 5});
   } else if (state === 'play') {
     const gone = players.find(p => !here(p, 1800) && !p.place), wait = light.on && light.col === 'red';
-    if (gone) { tell(solo() ? T('where') : T('whereRace', T('c' + gone.i))); if (time - nagAt > 6) { nagAt = time; solo() ? sayKey('where', 2) : say(l => tr(l, 'whereRace', [LANG[l]['c' + gone.i]]), 2); } }
+    if (spotGuide()); else if (gone) { tell(solo() ? T('where') : T('whereRace', T('c' + gone.i))); if (time - nagAt > 6) { nagAt = time; solo() ? sayKey('where', 2) : say(l => tr(l, 'whereRace', [LANG[l]['c' + gone.i]]), 2); } }
     else if (MOD && MOD.guide) MOD.guide();
     else if (time - lastJump > 5 && !wait && kind() !== 'dodge') coachSay(players.some(p => p.near) ? 'back' : 'up', {pose: 'jump', every: 6, after: 0});
     else tell('');
@@ -479,6 +481,7 @@ function update(dt) {
   time += dt; flash = Math.max(0, flash - dt * 3); run.heat = run.fever ? 1 : Math.max(0, run.heat - dt * .35);
   if (state === 'intro' && time - stateAt > 4.2 && (!talking() || time - stateAt > 10)) takeoff(); // đọc xong lời hướng dẫn mới bay
   if (state === 'count') { const c = 3 - Math.floor((time - stateAt) / .95); if (c !== count) { count = c; if (c > 0) { shout(String(c)); sfx.beep(0); say(() => String(c), 3); } else takeoff(); } }
+  spotStep(dt);
   if (state === 'play') { MOD ? MOD.play(dt) : play(dt); countOut(); }
   raiseHands(dt);
   if (state === 'arrive' && time - stateAt > 1.5 && !wipe) wipe = {t: 0, cut: false};
@@ -539,6 +542,7 @@ const cv = $('scene'), sc = cv.getContext('2d'), view = {w: 1280, h: 720, s: 1};
 g = sc;
 function resize() { const d = Math.min(devicePixelRatio || 1, 2); cv.width = innerWidth * d; cv.height = innerHeight * d; view.s = cv.height / view.h; view.w = cv.width / view.s; }
 addEventListener('resize', resize); resize();
+//{{SPOT}}
 //{{DODGE}}
 //{{COPY}}
 //{{LANDS}}

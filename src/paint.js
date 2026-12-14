@@ -76,7 +76,7 @@ function finishSheet(p) { const a = p.hd.art; if (a.done || a.len < .25) return;
 
 function handStep(p, c, i, r, dt) {
   const a = p.hd.art, s = stage(), A = r.w / r.h, U = a.unit; let on, u, v, low = false, press = false;
-  if (i < 2) { const m = p.hd.hands[i], e = a.eye; on = !!stream && here(p, 500) && m.on && !!e; if (on) { u = (m.x - e.x) / e.h; v = (m.y - e.y) / e.h; low = m.y > p.hd.c[1] + (c.down ? 1.65 : 1.15) * a.S; } } // tay buông xuống là nghỉ
+  if (i < 2) { const m = p.hd.hands[i], e = a.eye; on = !!stream && here(p, 500) && m.on && !!e && !p.off; if (on) { u = (m.x - e.x) / e.h; v = (m.y - e.y) / e.h; low = m.y > p.hd.c[1] + (c.down ? 1.65 : 1.15) * a.S; } } // tay buông xuống là nghỉ
   else { u = (s.x + mouse.x * s.h - r.x) / r.h; v = (s.y + mouse.y * s.h - r.y) / r.h; on = mouse.x > -1 && u > -.02 && u < A + .02 && v > -.02 && v < 1.02; press = mouse.down; }
   if (on && i < 2 && (u < -.12 || u > A + .12 || v < -.12 || v > 1.12)) low = true;
   if (!on || low) { if (c.down && (low || time - c.seen > .35)) penUp(p, c, low); if (low || time - c.seen > .35) { c.on = false; c.wait = true; c.btn = ''; c.air = 0; c.trail.length = 0; c.from = null; } return; }

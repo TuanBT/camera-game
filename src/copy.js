@@ -113,7 +113,7 @@ function copyPlay(dt) {
   if (move.done) { if (time > move.done && (!talking() || time > move.done + 2.5)) nextMove(); return; }
   if (time - move.at < .7) { for (const p of players) Object.assign(p.b, {claps: 0, flaps: 0, punches: 0, jumps: 0}); return; } // chờ bé kịp nhìn động tác mới
   for (const p of players) {
-    if (p.b.good) continue; p.b.part = clamp(progress(p, dt), 0, 1); if (p.b.part < 1) continue;
+    if (p.b.good || p.off) continue; p.b.part = clamp(progress(p, dt), 0, 1); if (p.b.part < 1) continue;
     p.b.good = time; lastJump = nagAt = time; const quick = !move.first || time - move.first < .35; if (!move.first) { move.first = time; move.until = Math.min(move.until, time + 5); }
     const n = solo() ? 1 : quick ? 2 : 1; p.pts += n; p.alt += solo() ? 1 : n / 2; p.squash = 0; sfx.star(p.pts); cheer(p, 18);
     word(p, solo() ? praise(p.pts) : '+' + n, n > 1 || solo() ? '#ffe27a' : '#9dffb9');

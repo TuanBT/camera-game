@@ -58,12 +58,12 @@ function grab(p, s) {
   sfx.star(p.hd.stars.filter(x => x.got).length + p.pts); for (let i = 0; i < 16; i++) { const a = i / 16 * TAU, v = 130 + Math.random() * 170; bits.push({x: toX(s.x), y: toY(s.y), vx: Math.cos(a) * v, vy: Math.sin(a) * v, r: 6 + Math.random() * 6, c: pick(['#ffc21f', '#fff', '#7fe0a0', '#ff7db0']), t: .5, g: 160, star: i % 2}); }
 }
 function catchPlay(dt) {
-  if (away()) goal.until += dt;
+  if (away() || (solo() && players[0].close)) goal.until += dt;
   if (pencil()) return drawPlay(dt);
   if (goal.done) { if (time > goal.done && (!talking() || time > goal.done + 2)) catchNext(); return; }
   for (const p of players) {
-    const h = p.hd; if (h.good) continue; const reach = starR(p) + h.S * .2;
-    for (const s of h.stars) if (!s.got) { if (time - Math.max(goal.at, h.last || 0) > 7 && right(s) && Math.hypot(s.x - h.c[0], s.y - h.c[1]) > h.S * 1.3) { s.x0 = lerp(s.x0, h.c[0], dt * .35); s.y = lerp(s.y, h.c[1] - h.S * .3, dt * .35); } s.x = clamp(s.x0 + Math.sin((time - s.born) * 1.1) * s.drift * 1.6, s.lo, s.hi); } // lâu quá chưa với tới (phòng chật, bé đứng xa) thì ngôi sao từ từ trôi lại gần
+    const h = p.hd; if (h.good) continue; if (stream && (p.close || p.off)) { h.last = time; continue; } const reach = starR(p) + h.S * .2;
+    for (const s of h.stars) if (!s.got) { if (time - Math.max(goal.at, h.last || 0) > 10 && right(s) && Math.hypot(s.x - h.c[0], s.y - h.c[1]) > h.S * 1.9) { s.x0 = lerp(s.x0, h.c[0], dt * .35); s.y = lerp(s.y, h.c[1] - h.S * .3, dt * .35); } s.x = clamp(s.x0 + Math.sin((time - s.born) * 1.1) * s.drift * 1.6, s.lo, s.hi); } // lâu quá chưa với tới (phòng chật, vướng đồ) thì ngôi sao từ từ trôi lại vừa tầm với
     if (here(p, 500)) for (const s of h.stars) for (const m of [...(stream ? h.hands : []), {...mouse, on: true}]) if (m.on && Math.hypot(m.x - s.x, m.y - s.y) < reach) grab(p, s);
     if (h.key) { h.key = false; const s = h.stars.find(x => !x.got && right(x)); if (s) { s.born = -9; grab(p, s); } }
     if (!h.stars.every(s => s.got || !right(s))) continue;
@@ -80,7 +80,7 @@ function catchLand() {
   camAlt = 0; setState('end'); if (pencil() && (solo() || FREE())) say(l => LANG[l][FREE() ? 'f_final' : 'd_final'], 4, 'f_final'); else if (solo()) { sayKey('s_final', 4); const all = ['all', 'color', 'num']; run.nextPick = all[(all.indexOf(opts.pick) + 1) % all.length]; } else say(l => LANG[l].win(LANG[l]['c' + run.podium[0].i]), 4);
 }
 function catchAgain() { if (run.nextPick && solo() && !pencil()) { opts.pick = run.nextPick; persist(); paintTexts(); } begin(); catchIntro(); }
-function catchGuide() { if (pencil()) return goal.what && drawGuide(); if (goal.what) tell(wish(opts.lang), players.some(p => p.near) ? T('back') : ''); }
+function catchGuide() { if (pencil()) return goal.what && drawGuide(); if (players.some(p => p.close)) return coachSay('back', {every: 6, after: .3}); if (goal.what) tell(wish(opts.lang)); }
 
 /* ───── Vẽ ───── */
 const bigStar = (x, y, r, s) => { // ngôi sao có mặt cười, có màu hoặc có số
@@ -95,7 +95,8 @@ function catchDraw(W) {
   for (const p of players) {
     const h = p.hd, k = s.h; if (stream && here(p, 300)) { const r = h.S * .66 * k, x = toX(h.head[0]), y = toY(h.head[1]) - r * .16; g.lineWidth = r * .22; g.strokeStyle = p.c; g.beginPath(); g.arc(x, y, r, 0, TAU); g.stroke(); line(p.c, r * .1, x, y - r * 1.1, x, y - r * 1.4); el(x, y - r * 1.48, r * .15, r * .15, '#ffc21f');
       for (const m of h.hands) if (m.on) { const q = h.S * .24 * k; g.globalAlpha = .4; el(toX(m.x), toY(m.y), q * 1.5, q * 1.5, '#fff'); g.globalAlpha = 1; g.lineWidth = q * .34; g.strokeStyle = p.c; g.beginPath(); g.arc(toX(m.x), toY(m.y), q, 0, TAU); g.stroke(); } }
-    if (state === 'play' && !goal.done) for (const q of h.stars) { if (q.got || time < q.born) continue; const grow = Math.min(1, (time - q.born) * 4), sh = time - q.shake < .6 ? Math.sin(time * 50) * 8 : 0; g.globalAlpha = h.good ? .3 : 1; bigStar(toX(q.x) + sh, toY(q.y) + Math.sin(time * 2.6 + q.x * 9) * 4, starR(p) * k * grow, q); if (!solo()) { g.lineWidth = 5; g.strokeStyle = p.c; g.beginPath(); g.arc(toX(q.x) + sh, toY(q.y), starR(p) * k * 1.45 * grow, 0, TAU); g.stroke(); } g.globalAlpha = 1; }
+    if (state === 'play' && !goal.done) for (const q of h.stars) { if (q.got || time < q.born) continue; const grow = Math.min(1, (time - q.born) * 4), sh = time - q.shake < .6 ? Math.sin(time * 50) * 8 : 0; g.globalAlpha = h.good || (stream && (p.close || p.off)) ? .3 : 1; bigStar(toX(q.x) + sh, toY(q.y) + Math.sin(time * 2.6 + q.x * 9) * 4, starR(p) * k * grow, q); if (!solo()) { g.lineWidth = 5; g.strokeStyle = p.c; g.beginPath(); g.arc(toX(q.x) + sh, toY(q.y), starR(p) * k * 1.45 * grow, 0, TAU); g.stroke(); } g.globalAlpha = 1; }
+    if (stream && (p.close || p.off) && state === 'play' && here(p, 300)) farGuide(p, k, toX, toY);
     if (!solo()) { const x = clamp(toX(h.c[0]), s.x + 50, s.x + s.w - 50); el(x, s.y + s.h - 34, 30, 27, p.c); text(String(p.pts), x, s.y + s.h - 20, 38, '#fff', p.d); }
   }
   g.restore();

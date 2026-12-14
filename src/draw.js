@@ -42,7 +42,7 @@ function palmTrack(m, elbow, wrist, seen, a, t, S) {
   if (m.on) brushTrack(m, x, y, t, S);
 }
 function pens(p, r) { // hai tay và con chuột, tính theo tờ giấy
-  const e = p.hd.art.eye, s = stage(), A = r.w / r.h, list = p.hd.hands.map(m => stream && here(p, 500) && m.on && e ? {on: true, u: (m.x - e.x) / e.h, v: (m.y - e.y) / e.h} : {on: false}); for (const m of list) if (m.on && (m.v > 1.15 || m.v < -.2 || m.u < -.2 || m.u > A + .2)) m.on = false; // tay buông xuống là nghỉ
+  const e = p.hd.art.eye, s = stage(), A = r.w / r.h, list = p.hd.hands.map(m => stream && here(p, 500) && m.on && e && !p.off ? {on: true, u: (m.x - e.x) / e.h, v: (m.y - e.y) / e.h} : {on: false}); for (const m of list) if (m.on && (m.v > 1.15 || m.v < -.2 || m.u < -.2 || m.u > A + .2)) m.on = false; // tay buông xuống là nghỉ
   const u = (s.x + mouse.x * s.h - r.x) / r.h, v = (s.y + mouse.y * s.h - r.y) / r.h; return [...list, {on: mouse.x > -1 && u > 0 && u < A && v > 0 && v < 1, u, v}];
 }
 

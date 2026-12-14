@@ -12,6 +12,8 @@
 
 Every game lets you choose how long a round lasts, for example 10 to 100 stars, 10 to 100 jumps, 1 to 5 minutes of flying, or 2 to 4 places to explore. Instructions are read aloud and acted out by a frog, so a child who cannot read yet can play.
 
+With 2 players, each one gets half of the camera picture, shown as a dashed outline to stand in. A round starts only when both stand in their own half, far enough apart and not too close to the camera. During play, someone who steps in front of the other player is called back, and their moves do not count until they return.
+
 You can change games without reloading the page: the camera stays on and full screen is kept. Press **Change game** at any time, or raise both hands on the result screen, then jump when the game you want lights up. Stages and round choices start over each time the page is opened; only settings, the day's jump count and the explorer book are kept in the browser.
 
 **[Little Astronauts](https://cameragame.buitientuan.com/phi-hanh-gia/)** (Vietnamese and English)
@@ -36,6 +38,7 @@ You can change games without reloading the page: the camera stays on and full sc
 **[Star Catcher](https://cameragame.buitientuan.com/hai-sao/)** (Vietnamese and English)
 
 - Stars pop up all over the camera picture, far left, far right, high and low, and you step, stretch and reach to catch them: all of them, by colour, or by number. A star nobody can reach slowly drifts closer
+- Players have to stand far enough away that they cannot reach everything from one spot: the round starts only at that distance, and the stars fade when someone walks up to the camera
 - Solo, or 2 players: each catches the stars in their own half
 
 **[Little Artist](https://cameragame.buitientuan.com/ve-tranh/)** (Vietnamese and English)
@@ -68,7 +71,7 @@ node voice.mjs   # only after changing spoken lines in src/lang.js; needs edge-t
 
 | Folder | Contents |
 |---|---|
-| `src/` | All six games share one engine: `game.js` (camera, players, voice, scenes, and the rules of Little Astronauts), `worker.js` pose and hand tracking, `lang.js` texts, `art.js` and `pond.js` drawings. Each other game has its own rules file: `dodge.js` Little Pilots with its Explore mode in `trip.js` (rules) and `lands.js` (places and photos), `copy.js` Copy the Astronaut, `catch.js` Star Catcher, `draw.js` (join the stars) and `paint.js` (brush, paper, free drawing) Little Artist, `run.js` Frog on the Lotus Pond. `menu.js` is the screen for changing games |
+| `src/` | All six games share one engine: `game.js` (camera, players, voice, scenes, and the rules of Little Astronauts), `worker.js` pose and hand tracking, `spot.js` where players have to stand, `lang.js` texts, `art.js` and `pond.js` drawings. Each other game has its own rules file: `dodge.js` Little Pilots with its Explore mode in `trip.js` (rules) and `lands.js` (places and photos), `copy.js` Copy the Astronaut, `catch.js` Star Catcher, `draw.js` (join the stars) and `paint.js` (brush, paper, free drawing) Little Artist, `run.js` Frog on the Lotus Pond. `menu.js` is the screen for changing games |
 | `web/` | Landing page |
 | `vendor/` | MediaPipe, pose and hand models, font and voice clips |
 | `docs/` | Built website, served by GitHub Pages |
